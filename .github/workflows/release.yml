@@ -16,6 +16,10 @@ on:
       version:
         description: "Version to release, e.g. 1.2.0 (creates tag v1.2.0)"
         required: true
+      skip:
+        description: "Game folders to leave out of this release, space-separated (e.g. qarrera)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -26,6 +30,7 @@ concurrency:
 
 env:
   VERSION: ${{ inputs.version }}
+  SKIP: ${{ inputs.skip }}
   # The tests open pygame displays and mixers; there is no screen or sound card.
   SDL_VIDEODRIVER: dummy
   SDL_AUDIODRIVER: dummy
@@ -57,7 +62,9 @@ jobs:
       - name: Tests on pygame-ce
         if: matrix.pygame == 'pygame-ce'
         run: |
-          for dir in common $(dirname */game.json); do
+          # Every ported game (one with a game.json) except those in SKIP.
+          games=$(for d in $(dirname */game.json); do case " $SKIP " in *" $d "*) ;; *) echo "$d" ;; esac; done)
+          for dir in common $games; do
             echo "::group::$dir"
             (cd "$dir" && uv run pytest -q)
             echo "::endgroup::"
@@ -82,7 +89,9 @@ jobs:
           PY
           )
           if [ -n "$extras" ]; then uv pip install --python "$RUNNER_TEMP/cabinet" $extras; fi
-          for dir in common $(dirname */game.json); do
+          # Every ported game (one with a game.json) except those in SKIP.
+          games=$(for d in $(dirname */game.json); do case " $SKIP " in *" $d "*) ;; *) echo "$d" ;; esac; done)
+          for dir in common $games; do
             echo "::group::$dir"
             (cd "$dir" && PYTHONPATH=src:../common/src "$RUNNER_TEMP/cabinet/bin/python" -m pytest -q -p no:cacheprovider)
             echo "::endgroup::"
@@ -95,7 +104,9 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: Build every game for the browser
-        run: uv run --project tools tools/build_web.py --version "$VERSION"
+        run: |
+          games=$(for d in $(dirname */game.json); do case " $SKIP " in *" $d "*) ;; *) echo "$d" ;; esac; done)
+          uv run --project tools tools/build_web.py --version "$VERSION" $games
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
