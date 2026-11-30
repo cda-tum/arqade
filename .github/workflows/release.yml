@@ -67,6 +67,21 @@ jobs:
         run: |
           uv venv -p 3.11 "$RUNNER_TEMP/cabinet"
           uv pip install --python "$RUNNER_TEMP/cabinet" pygame==2.5.2 pytest
+          # Libraries some games bring to the cabinet themselves (e.g.
+          # Qarrera's numpy and PyOpenGL, see its deploy_batocera.sh): every
+          # game's dependencies except pygame-ce and our own common package.
+          extras=$("$RUNNER_TEMP/cabinet/bin/python" - <<'PY'
+          import glob, os, tomllib
+          deps = set()
+          for game_json in glob.glob("*/game.json"):
+              with open(os.path.join(os.path.dirname(game_json), "pyproject.toml"), "rb") as f:
+                  for dep in tomllib.load(f)["project"].get("dependencies", []):
+                      if not dep.startswith(("pygame", "arqade-common")):
+                          deps.add(dep)
+          print(" ".join(sorted(deps)))
+          PY
+          )
+          if [ -n "$extras" ]; then uv pip install --python "$RUNNER_TEMP/cabinet" $extras; fi
           for dir in common $(dirname */game.json); do
             echo "::group::$dir"
             (cd "$dir" && PYTHONPATH=src:../common/src "$RUNNER_TEMP/cabinet/bin/python" -m pytest -q -p no:cacheprovider)
