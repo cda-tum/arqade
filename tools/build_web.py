@@ -309,9 +309,16 @@ _RUNTIME_REDIRECT = """<script>
     if ((localhost || u.origin === location.origin) && u.pathname.startsWith("/cdn/")) return local + u.pathname.slice(1);
     return url;
   };
+  // pygbag downloads with credentials "omit", meant for its public CDN. On a
+  // password-protected site (HTTP basic auth) our own files then get 401 and
+  // the game never starts, so keep the login for requests to this site.
+  const keepLogin = (url, init) =>
+    new URL(url, location.href).origin === location.origin ? { ...init, credentials: "same-origin" } : init;
   const fetch0 = window.fetch;
-  window.fetch = (input, init) =>
-    fetch0(input instanceof Request ? new Request(map(input.url), input) : map(String(input)), init);
+  window.fetch = (input, init) => {
+    const url = map(input instanceof Request ? input.url : String(input));
+    return fetch0(input instanceof Request ? new Request(url, input) : url, keepLogin(url, init));
+  };
   const open0 = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (method, url, ...rest) {
     return open0.call(this, method, map(String(url)), ...rest);
