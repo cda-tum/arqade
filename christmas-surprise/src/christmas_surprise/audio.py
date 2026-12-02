@@ -148,16 +148,17 @@ class SilentAudio:
 class Audio:
     def __init__(self) -> None:
         if not pygame.mixer.get_init():
-            pygame.mixer.init(SAMPLE_RATE, -16, 1)
+            pygame.mixer.init(SAMPLE_RATE, -16, 1, 512)
         info = pygame.mixer.get_init()
         if not info:
             raise pygame.error("mixer did not initialise")
         self.freq, _fmt, self.channels = info
         pygame.mixer.set_num_channels(12)
+        pygame.mixer.set_reserved(1)  # channel 0 is the snore's alone: Sound.play() never picks a reserved one
         self.sounds = {k: self._sound(v) for k, v in sounds().items()}
         for k, s in self.sounds.items():
             s.set_volume(1.0 if k == "snore" else MASTER_VOLUME)
-        self._snore_channel = pygame.mixer.Channel(11)  # the last one, so effects never take it
+        self._snore_channel = pygame.mixer.Channel(0)
         self._snoring = False
 
     def _sound(self, samples: list[int]) -> pygame.mixer.Sound:

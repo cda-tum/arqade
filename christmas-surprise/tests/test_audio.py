@@ -37,8 +37,36 @@ def test_silent_audio_never_fails():
 
 
 def test_real_audio_plays_without_error():
+    import os
+
+    assert os.environ["SDL_AUDIODRIVER"] == "dummy"  # never makes a sound on a desktop
     a = audio.make_audio()
     a.play_events([("caught", "p1"), ("robert", "glance"), ("nonsense",)])
     a.set_snoring(True)
     a.set_snoring(True)
     a.set_snoring(False)
+
+
+def test_the_snore_has_a_channel_of_its_own():
+    import pygame
+
+    a = audio.make_audio()
+    assert isinstance(a, audio.Audio)
+    a.set_snoring(True)
+    assert a._snore_channel.get_busy()
+    for _ in range(30):  # effects can't take channel 0, however many play
+        a.sounds["step"].play()
+    assert a._snore_channel.get_sound() is a.sounds["snore"]
+    assert pygame.mixer.Channel(0) is not None
+    a.set_snoring(False)
+
+
+def test_make_audio_is_silent_when_the_mixer_will_not_start(monkeypatch):
+    import pygame
+
+    def broken(*args, **kwargs):
+        raise pygame.error("no audio device")
+
+    monkeypatch.setattr(pygame.mixer, "get_init", lambda: None)
+    monkeypatch.setattr(pygame.mixer, "init", broken)
+    assert isinstance(audio.make_audio(), audio.SilentAudio)
