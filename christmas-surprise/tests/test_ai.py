@@ -1,6 +1,7 @@
 import random
 
 from christmas_surprise.ai import SantaBot
+from christmas_surprise.robert import GLANCE, LOOK, WARNING
 from christmas_surprise.night import CLEARED, DAWN, OVER, PLAY, Night
 
 DT = 1 / 60
@@ -34,16 +35,23 @@ def test_two_bots_cooperate():
 
 
 def test_the_bot_never_reads_the_hidden_schedule():
-    n = Night(1, ("p1",), random.Random(0), lives=3, score=0)
-    bot = SantaBot("p1", random.Random(0))
-
     class Spy:
+        def __init__(self, real):
+            self.real = real
+
         def __getattr__(self, name):
             assert name not in ("next_kind", "asleep_for", "plan"), name
-            return getattr(real, name)
+            return getattr(self.real, name)
 
-    real = n.robert
-    n.robert = Spy()
-    for _ in range(600):
-        bot.controls(n, DT)
-    assert n.state == PLAY
+    seen = set()
+    for seed in range(5):
+        n = Night(2, ("p1",), random.Random(seed), lives=3, score=0)
+        bot = SantaBot("p1", random.Random(seed))
+        real = n.robert
+        n.robert = Spy(real)
+        for _ in range(round(n.total_time / DT)):
+            if n.state != PLAY:
+                break
+            n.update(DT, {"p1": bot.controls(n, DT)})
+            seen.add(real.state)
+    assert {WARNING, GLANCE, LOOK} <= seen, seen

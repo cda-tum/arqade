@@ -29,6 +29,8 @@ class SantaBot:
             self.delay -= dt
             if self.delay <= 0:
                 self.seen = self.pending
+        if self.seen != ASLEEP or not santa.in_room or santa.hidden_in is not None:
+            self.pressed_last = False
         if not santa.in_room:
             return PadInput()
         if self.seen == GLANCE:
@@ -43,7 +45,8 @@ class SantaBot:
         goal_spot = room.DELIVERY[santa.carrying] if santa.carrying else room.SACK
         if santa.hidden_in is not None:
             return PadInput(dx=1 if goal_spot.center > santa.x else -1)
-        if abs(goal_spot.center - santa.x) > ARRIVE:   # a step is 2.5 px, so it settles within ARRIVE
+        if abs(goal_spot.center - santa.x) > ARRIVE:
+            self.pressed_last = False   # a step is 2.5 px, so it settles within ARRIVE
             return PadInput(dx=1 if goal_spot.center > santa.x else -1)
         press = not self.pressed_last
         self.pressed_last = press
