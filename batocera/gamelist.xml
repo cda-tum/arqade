@@ -99,4 +99,12 @@
 		<marquee>./images/gate_prix-marquee.png</marquee>
 		<lang>en</lang>
 	</game>
+	<game>
+		<path>./shredinger.pygame</path>
+		<name>Shredinger</name>
+		<desc>Freeride ski race down one shared slope, for 1 or 2 players and computer skiers: carve past trees and rocks, jump kickers, drop cliffs and grind rails, and hold A, B and X to spin, flip and grab. Every landing is a measurement: land crooked and luck decides. An H kicker splits you in two, and a tree only takes one of you.</desc>
+		<image>./images/shredinger-wide.png</image>
+		<marquee>./images/shredinger-marquee.png</marquee>
+		<lang>en</lang>
+	</game>
 </gameList>
