@@ -101,7 +101,7 @@ async def run(fullscreen: bool, window_size: str, show_fps: bool) -> None:
         renderer.draw(match, events, dt)
         if show_fps:
             label = fps_font.render(f"{clock.get_fps():.0f} FPS", False, config.COLOR_FPS)
-            surface.blit(label, (config.INTERNAL_WIDTH - label.get_width() - 4, config.INTERNAL_HEIGHT - 10))
+            surface.blit(label, (config.INTERNAL_WIDTH - label.get_width() - 4, config.INTERNAL_HEIGHT - label.get_height() - 4))
         present(surface, window)
         pygame.display.flip()
         await asyncio.sleep(0)  # hand the frame to the browser (pygbag); no-op elsewhere

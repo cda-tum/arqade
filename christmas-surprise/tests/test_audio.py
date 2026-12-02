@@ -48,8 +48,6 @@ def test_real_audio_plays_without_error():
 
 
 def test_the_snore_has_a_channel_of_its_own():
-    import pygame
-
     a = audio.make_audio()
     assert isinstance(a, audio.Audio)
     a.set_snoring(True)
@@ -57,7 +55,6 @@ def test_the_snore_has_a_channel_of_its_own():
     for _ in range(30):  # effects can't take channel 0, however many play
         a.sounds["step"].play()
     assert a._snore_channel.get_sound() is a.sounds["snore"]
-    assert pygame.mixer.Channel(0) is not None
     a.set_snoring(False)
 
 
