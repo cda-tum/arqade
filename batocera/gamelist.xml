@@ -99,4 +99,12 @@
 		<marquee>./images/gate_prix-marquee.png</marquee>
 		<lang>en</lang>
 	</game>
+	<game>
+		<path>./christmas_surprise.pygame</path>
+		<name>Robert's Christmas Surprise</name>
+		<desc>Christmas stealth for 1 or 2 players: as Santa, sneak the presents into Robert's bedroom before dawn. Freeze when he glances over, hide when he sits up and switches on the lamp.</desc>
+		<image>./images/christmas_surprise-wide.png</image>
+		<marquee>./images/christmas_surprise-marquee.png</marquee>
+		<lang>en</lang>
+	</game>
 </gameList>

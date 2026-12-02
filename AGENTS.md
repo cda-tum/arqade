@@ -2,7 +2,7 @@
 
 This directory holds independent pygame games (`quantum-pong/`,
 `quantum-towers/`, `error-invaders/`, `ion-surfer/`, `overquqed/`,
-`superconductor/`, `qurves/`, `gate-drop/`, `planck-time/`, `brawl-ket/`, `qarrera/`, `gate-prix/`, more later) built for the same
+`superconductor/`, `qurves/`, `gate-drop/`, `planck-time/`, `brawl-ket/`, `qarrera/`, `gate-prix/`, `christmas-surprise/`, more later) built for the same
 physical target: a Batocera-based arcade cabinet ("IconicArcade"), a Raspberry
 Pi 4 with a 21" 1920x1080 screen and two 6-button joystick pads. (`launcher/`
 runs them all from one menu on an ordinary PC instead.) This file
@@ -215,7 +215,7 @@ any baked-in text to invisibility.
 It patches `views/icons.xml` too: the game list is the theme's default
 "Icons" view, whose `<autoLayout>0 2</autoLayout>` (two rows, columns from
 the cell proportion) shows only 4 x 2 = 8 games on the 16:9 panel. It is set
-to `4 3`, so 12 fit on one screen.
+to `4 4`, so 16 fit on one screen.
 
 Every patch rebuilds from a `.bak` of the original, so `install.py` is safe
 to re-run; to see a theme change you must restart ES (or reboot).
@@ -457,7 +457,7 @@ as long as it keeps to what the existing ones do:
 ## Browser build (pygbag) and shared code (`common/`, `tools/`)
 
 The games also run in the browser, compiled to WebAssembly by pygbag, from
-the same code as the cabinet. Ported so far: Quantum Pong, Planck Time, Gate Drop, Qurves, Pauli Invaders (error-invaders), Superconductor, Ion Surfer, Quantum Towers, Overquqed, Brawl-Ket, Gate Prix (the 2D Classic; not Gate Prix 2), Qarrera.
+the same code as the cabinet. Ported so far: Quantum Pong, Planck Time, Gate Drop, Qurves, Pauli Invaders (error-invaders), Superconductor, Ion Surfer, Quantum Towers, Overquqed, Brawl-Ket, Gate Prix (the 2D Classic; not Gate Prix 2), Qarrera, Robert's Christmas Surprise.
 
 - **pygame-ce on PCs and in the browser, pygame 2.5.2 on the cabinet.**
   pygbag only has pygame-ce, and the cabinet has no pip, so a ported game
@@ -609,7 +609,8 @@ Where the games stand (2026-10-01): every game follows it except
 Superconductor, whose pause screen goes to its menu with Select rather than
 through a menu item. That one is deliberately left as it is.
 
-- Gate Drop, Planck Time, Brawl-Ket, Qarrera, Qurves, Quantum Pong, Qlimbers and Pauli Invaders:
+- Gate Drop, Planck Time, Brawl-Ket, Qarrera, Qurves, Quantum Pong, Qlimbers, Pauli Invaders and
+  Robert's Christmas Surprise:
   RESUME and QUIT TO TITLE.
 - Ion Surfer and Overquqed add RESTART. Ion Surfer's sandbox laser kick moved
   from Start to Select, so that Start can pause there too.
@@ -815,6 +816,8 @@ worked out with the cabinet's owners over several rounds:
     pixel-italic title over a band of the track's red-and-blue kerb.
   - Gate Prix: a motorsport livery, heavy italic race lettering with speed
     cuts over the finish chequer, P1's car through the glowing H gate.
+  - Robert's Christmas Surprise: a Christmas card and gift tag, Robert's sly
+    glance over the blanket and Santa frozen mid-tiptoe.
 
   A new game picks a look none of these already has.
 - **Faithful to the game.** Use only elements and colours the game really
