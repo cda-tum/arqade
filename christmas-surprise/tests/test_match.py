@@ -135,9 +135,14 @@ def test_quit_to_title_waits_for_the_buttons_to_be_let_go():
     m.update(DT, press(nav=(0, 1)))
     m.update(DT, press(a=True))
     assert m.state == TITLE
+    m.row = 1  # START: A would begin the card, were it not for the wait
+    m.update(DT, press(a=True))
+    assert m.state == TITLE
+    m.row = 2  # QUIT
     m.update(DT, press(a=True))
     m.update(DT, press(start=True))
     assert m.state == TITLE and not m.quit_requested
+    m.row = 1
     m.update(DT, idle())
     m.update(DT, press(start=True))
     assert m.state == TUTORIAL
@@ -201,3 +206,13 @@ def test_back_and_start_each_resume_from_the_pause_menu():
         assert m.paused
         m.update(DT, resume)
         assert not m.paused and m.state == PLAY
+
+
+def test_the_table_ignores_buttons_at_first_then_returns_to_the_title():
+    m = Match(random.Random(0), Hiscores(None))
+    m._set_state(HISCORES)
+    m.update(DT, press(a=True))
+    assert m.state == HISCORES
+    step(m, config.HISCORES_LOCK)
+    m.update(DT, press(a=True))
+    assert m.state == TITLE

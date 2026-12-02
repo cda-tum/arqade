@@ -190,7 +190,7 @@ class Match:
             self._set_state(HISCORES)
 
     def _on_hiscores(self, dt: float, inp: FrameInput, events: list) -> None:
-        if self.t >= config.HISCORES_TIME or (self.t >= config.TUTORIAL_LOCK and inp.any_button):
+        if self.t >= config.HISCORES_TIME or (self.t >= config.HISCORES_LOCK and inp.any_button):
             self.back_to_title()
 
     # --- helpers ----------------------------------------------------------------------------
