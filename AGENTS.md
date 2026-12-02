@@ -2,7 +2,7 @@
 
 This directory holds independent pygame games (`quantum-pong/`,
 `quantum-towers/`, `error-invaders/`, `ion-surfer/`, `overquqed/`,
-`superconductor/`, `qurves/`, `gate-drop/`, `planck-time/`, `brawl-ket/`, `qarrera/`, `gate-prix/`, `christmas-surprise/`, more later) built for the same
+`superconductor/`, `qurves/`, `gate-drop/`, `planck-time/`, `brawl-ket/`, `qarrera/`, `gate-prix/`, `christmas-surprise/`, `shredinger/`, more later) built for the same
 physical target: a Batocera-based arcade cabinet ("IconicArcade"), a Raspberry
 Pi 4 with a 21" 1920x1080 screen and two 6-button joystick pads. (`launcher/`
 runs them all from one menu on an ordinary PC instead.) This file
@@ -457,7 +457,7 @@ as long as it keeps to what the existing ones do:
 ## Browser build (pygbag) and shared code (`common/`, `tools/`)
 
 The games also run in the browser, compiled to WebAssembly by pygbag, from
-the same code as the cabinet. Ported so far: Quantum Pong, Planck Time, Gate Drop, Qurves, Pauli Invaders (error-invaders), Superconductor, Ion Surfer, Quantum Towers, Overquqed, Brawl-Ket, Gate Prix (the 2D Classic; not Gate Prix 2), Qarrera, Robert's Christmas Surprise.
+the same code as the cabinet. Ported so far: Quantum Pong, Planck Time, Gate Drop, Qurves, Pauli Invaders (error-invaders), Superconductor, Ion Surfer, Quantum Towers, Overquqed, Brawl-Ket, Gate Prix (the 2D Classic; not Gate Prix 2), Qarrera, Robert's Christmas Surprise, Shredinger.
 
 - **pygame-ce on PCs and in the browser, pygame 2.5.2 on the cabinet.**
   pygbag only has pygame-ce, and the cabinet has no pip, so a ported game
@@ -612,7 +612,7 @@ through a menu item. That one is deliberately left as it is.
 - Gate Drop, Planck Time, Brawl-Ket, Qarrera, Qurves, Quantum Pong, Qlimbers, Pauli Invaders and
   Robert's Christmas Surprise:
   RESUME and QUIT TO TITLE.
-- Ion Surfer and Overquqed add RESTART. Ion Surfer's sandbox laser kick moved
+- Ion Surfer, Overquqed and Shredinger add RESTART. Ion Surfer's sandbox laser kick moved
   from Start to Select, so that Start can pause there too.
 - A title screen reached from QUIT TO TITLE must wait for the buttons to be
   let go, or the A that picked the item starts a new match on its first frame
@@ -775,6 +775,9 @@ for any game that gets them later.
   TOUGH than EASY, and EASY clearly slower (`qarrera/tests/test_ai.py`).
   None of them should make the mistakes the game punishes, unless a level
   makes them on purpose.
+- **Shredinger follows it too** (`shredinger/ai.py`, its ladder by score in
+  `shredinger/tests/test_ai.py`). Its EASY holds a spin too long now and
+  then on purpose, so a visitor sees a crooked landing measured.
 
 ## Game logos: app icons, each with its own look (a taste)
 
@@ -818,6 +821,10 @@ worked out with the cabinet's owners over several rounds:
     cuts over the finish chequer, P1's car through the glowing H gate.
   - Robert's Christmas Surprise: a Christmas card and gift tag, Robert's sly
     glance over the blanket and Santa frozen mid-tiptoe.
+  - Shredinger: fresh powder and nothing else, nearly white: one ski track
+    forking past both sides of the game's pine (the old physics cartoon),
+    P1 below in superposition, and a navy pixel wordmark over its purple
+    other self.
 
   A new game picks a look none of these already has.
 - **Faithful to the game.** Use only elements and colours the game really
