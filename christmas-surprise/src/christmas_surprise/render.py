@@ -12,8 +12,8 @@ import random
 import pygame
 from arqade_common.input import KEYBOARD, LastDevice
 
-from christmas_surprise import config, fonts, room, sprites, tutorial
-from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, LETTERS, NAME_ENTRY,
+from christmas_surprise import config, fonts, letter, room, sprites, tutorial
+from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, LETTER, LETTERS, NAME_ENTRY,
                                       PAUSE_ITEMS, PLAY, ROW_PLAYERS, TITLE, TITLE_ROWS, TUTORIAL,
                                       Match)
 from christmas_surprise.night import CAUGHT, Night
@@ -60,6 +60,15 @@ PUFF_TIME = 0.7
 SKY_STEPS = 48
 CAUGHT_SCALE, BURST_SCALE, GAMEOVER_SCALE = 1.5, 1.2, 1.6
 INTRO_BURST, INTRO_POP = 1.3, 0.8
+# Robert's letter: the sheet (internal px), its paper and ink colours, the left edge of the text
+# (right of the red margin line) and each style's row height, colour and indent.
+SHEET = pygame.Rect(0, 0, 700, 480)
+PAPER, RULE, MARGIN = (255, 246, 214), (176, 206, 238), (222, 84, 84)
+NAVY, BLUE_INK = (26, 34, 84), (36, 88, 206)
+TEXT_X = 86
+LETTER_STYLE = {   # style: (row height, colour, indent)
+    "heading": (40, NAVY, 0), "body": (32, NAVY, 0), "item": (29, NAVY, 14),
+    "signature": (52, BLUE_INK, 40), "ps": (26, RED, 0)}
 SNORE_FROM = (88, 330)
 STIR_MARK = (70, 300)
 
@@ -232,6 +241,9 @@ class Renderer:
         if state == TITLE:
             self.draw_scene(match.demo, title=True)
             self._title(match)
+        elif state == LETTER:
+            self.draw_scene(match.demo, title=True)
+            self._letter(match)
         elif state == TUTORIAL:
             self._tutorial(match)
         elif state == INTRO:
@@ -529,6 +541,79 @@ class Renderer:
         for i, row in enumerate(TITLE_ROWS):
             text = f"PLAYERS  <  {match.players}  >" if i == ROW_PLAYERS else row
             self._row(text, (box.centerx + 8, box.top + 32 + i * 48), i == match.row, 38)
+
+    def _letter_rows(self) -> list[tuple[int, int, int]]:
+        """Per line: (top y on the sheet, row height, x). A little air before AGENDA and the sign-off."""
+        rows, y = [], 26
+        for i, (style, text) in enumerate(letter.LINES):
+            height, _, indent = LETTER_STYLE[style]
+            if style == "heading" and i or text.startswith("BEST"):
+                y += 6
+            rows.append((y, height, TEXT_X + indent))
+            y += height
+        return rows
+
+    def _sheet(self) -> pygame.Surface:
+        """The notepaper, made once: drop shadow, ink edge, ruled lines under each row, the red
+        margin and Robert's cap as a die-cut sticker in the top-right corner."""
+        sheet = self._img.get("letter_sheet")
+        if sheet is not None:
+            return sheet
+        pad = 14
+        sheet = pygame.Surface((SHEET.width + 2 * pad, SHEET.height + 2 * pad), pygame.SRCALPHA)
+        shadow = pygame.Surface(SHEET.size, pygame.SRCALPHA)
+        pygame.draw.rect(shadow, (0, 0, 0, 110), shadow.get_rect(), border_radius=10)
+        sheet.blit(shadow, (pad + 8, pad + 10))
+        page = pygame.Rect(pad, pad, *SHEET.size)
+        pygame.draw.rect(sheet, INK, page.inflate(8, 8), border_radius=12)
+        pygame.draw.rect(sheet, PAPER, page, border_radius=9)
+        rows = self._letter_rows()
+        ys = [page.top + top + height - 5 for top, height, _ in rows]
+        while ys[-1] + 28 < page.bottom - 14:
+            ys.append(ys[-1] + 28)
+        for y in ys:
+            pygame.draw.line(sheet, RULE, (page.left + 18, y), (page.right - 18, y), 2)
+        pygame.draw.line(sheet, MARGIN, (page.left + 66, page.top + 8), (page.left + 66, page.bottom - 8), 3)
+        for y in range(page.top + 40, page.bottom - 30, 120):   # punched holes
+            pygame.draw.circle(sheet, INK, (page.left + 28, y), 8)
+            pygame.draw.circle(sheet, (150, 120, 96), (page.left + 28, y), 6)
+        head = self.art["robert_look"].subsurface(pygame.Rect(20, 0, 124, 108)).copy()
+        head = pygame.transform.rotozoom(head, 8, 0.95)
+        outline = pygame.mask.from_surface(head).to_surface(setcolor=WHITE, unsetcolor=(0, 0, 0, 0))
+        edge = pygame.mask.from_surface(head).to_surface(setcolor=INK, unsetcolor=(0, 0, 0, 0))
+        sticker = pygame.Surface((head.get_width() + 16, head.get_height() + 16), pygame.SRCALPHA)
+        for r, surf in ((7, edge), (5, outline)):
+            for dx in range(-r, r + 1):
+                for dy in range(-r, r + 1):
+                    if dx * dx + dy * dy <= r * r:
+                        sticker.blit(surf, (8 + dx, 8 + dy))
+        sticker.blit(head, (8, 8))
+        sheet.blit(sticker, sticker.get_rect(topright=(page.right - 12, page.top + 8)))
+        self._img["letter_sheet"] = sheet
+        return sheet
+
+    def _letter(self, match: Match) -> None:
+        s, lt = self.surface, match.letter
+        s.fill((102, 102, 102), special_flags=pygame.BLEND_RGB_MULT)   # the room at 40%
+        sheet = self._sheet()
+        origin = (W // 2 - sheet.get_width() // 2, 8)
+        s.blit(sheet, origin)
+        pad = 14
+        for i, ((style, text), (top, height, x)) in enumerate(zip(letter.LINES, self._letter_rows())):
+            if i >= lt.shown:
+                break
+            color = LETTER_STYLE[style][1]
+            line = self.text(text, letter.SIZE[style], color, 0)
+            fade = i == lt.shown - 1 and lt.newest_alpha < 1.0
+            if fade:
+                line.set_alpha(round(255 * lt.newest_alpha))
+            s.blit(line, (origin[0] + pad + x, origin[1] + pad + top + (height - line.get_height()) // 2 - 1))
+            if fade:
+                line.set_alpha(255)
+        if lt.complete:
+            color = YELLOW if int(match.t * 4) % 2 == 0 else WHITE   # 2 Hz, never off
+            prompt = "PRESS ANY KEY" if self.last_device.everyone_on("keyboard") else "PRESS ANY BUTTON"
+            self.write(prompt, 34, (W // 2, H - 6), color, "midbottom", 3)
 
     def _tutorial(self, match: Match) -> None:
         s, demo = self.surface, match.tutorial

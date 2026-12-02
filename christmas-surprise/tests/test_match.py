@@ -1,9 +1,9 @@
 import random
 
-from christmas_surprise import config
+from christmas_surprise import config, letter
 from christmas_surprise.hiscores import Hiscores
-from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, NAME_ENTRY, PLAY, TITLE,
-                                      TUTORIAL, FrameInput, Match, PadInput)
+from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, LETTER, NAME_ENTRY, PLAY,
+                                      TITLE, TUTORIAL, FrameInput, Match, PadInput)
 from christmas_surprise import match as match_module
 from christmas_surprise.night import DAWN, OVER
 
@@ -45,16 +45,26 @@ def started(players=1):
     if players == 2:
         m.update(DT, press(nav=(1, 0)))
     m.update(DT, press(start=True))
+    through_the_letter(m)
     step(m, config.TUTORIAL_LOCK + 0.05)
     m.update(DT, press(a=True))
     return m
+
+
+def through_the_letter(m):
+    """From LETTER (just opened) to TUTORIAL: wait out the lock, then two presses."""
+    assert m.state == LETTER
+    step(m, config.LETTER_LOCK + 0.05)
+    m.update(DT, press(a=True))
+    m.update(DT, press(a=True))
+    assert m.state == TUTORIAL
 
 
 def test_start_from_the_title_shows_the_card_then_the_intro():
     m = Match(random.Random(0), Hiscores(None))
     assert m.state == TITLE
     m.update(DT, press(start=True))
-    assert m.state == TUTORIAL
+    through_the_letter(m)
     m.update(DT, press(a=True))
     assert m.state == TUTORIAL, "presses in the first 0.3 s are ignored"
     step(m, config.TUTORIAL_LOCK)
@@ -68,7 +78,7 @@ def test_quit_row_quits_and_start_never_does():
     m.update(DT, press(nav=(0, 1)))
     assert m.row == 2
     m.update(DT, press(start=True))
-    assert not m.quit_requested and m.state == TUTORIAL
+    assert not m.quit_requested and m.state == LETTER
     m = Match(random.Random(0), Hiscores(None))
     m.row = 2
     m.update(DT, press(a=True))
@@ -145,7 +155,7 @@ def test_quit_to_title_waits_for_the_buttons_to_be_let_go():
     m.row = 1
     m.update(DT, idle())
     m.update(DT, press(start=True))
-    assert m.state == TUTORIAL
+    assert m.state == LETTER
 
 
 def test_the_lives_clamp_when_the_night_ends_on_minus_one():
@@ -193,6 +203,7 @@ def test_confirmed_initials_are_posted(monkeypatch):
 def test_the_stick_alone_does_not_dismiss_the_card():
     m = Match(random.Random(0), Hiscores(None))
     m.update(DT, press(start=True))
+    through_the_letter(m)
     step(m, config.TUTORIAL_LOCK + 0.5)
     m.update(DT, press(nav=(1, 0)))
     m.update(DT, press(nav=(0, 1)))
@@ -216,3 +227,43 @@ def test_the_table_ignores_buttons_at_first_then_returns_to_the_title():
     step(m, config.HISCORES_LOCK)
     m.update(DT, press(a=True))
     assert m.state == TITLE
+
+
+def test_start_opens_the_letter_and_says_so():
+    m = Match(random.Random(0), Hiscores(None))
+    assert ("start",) in m.update(DT, press(start=True))
+    assert m.state == LETTER and m.letter.shown == 1
+
+
+def test_the_letter_ignores_presses_inside_the_lock():
+    m = Match(random.Random(0), Hiscores(None))
+    m.update(DT, press(start=True))
+    step(m, config.LETTER_LOCK - 0.1, press(a=True))
+    assert m.state == LETTER and not m.letter.complete
+
+
+def test_the_first_press_shows_the_whole_letter_and_the_second_goes_on():
+    m = Match(random.Random(0), Hiscores(None))
+    m.update(DT, press(start=True))
+    step(m, config.LETTER_LOCK + 0.05)
+    assert not m.letter.complete
+    assert ("menu",) in m.update(DT, press(a=True))
+    assert m.state == LETTER and m.letter.complete
+    m.update(DT, press(a=True))
+    assert m.state == TUTORIAL
+
+
+def test_the_stick_alone_does_nothing_on_the_letter():
+    m = Match(random.Random(0), Hiscores(None))
+    m.update(DT, press(start=True))
+    step(m, config.LETTER_LOCK + 0.05)
+    m.update(DT, press(nav=(1, 0)))
+    m.update(DT, press(nav=(0, 1)))
+    assert m.state == LETTER and not m.letter.complete
+
+
+def test_the_letter_goes_on_by_itself():
+    m = Match(random.Random(0), Hiscores(None))
+    m.update(DT, press(start=True))
+    step(m, len(letter.LINES) * config.LETTER_LINE_TIME + config.LETTER_HOLD + 0.5)
+    assert m.state == TUTORIAL

@@ -43,6 +43,9 @@ HISCORE_SLOTS = 10
 HISCORE_FILE = Path.home() / ".christmas_surprise_hiscores.json"
 
 # Screens
+LETTER_LINE_TIME = 0.55  # Robert's letter: one line appears every this long
+LETTER_LOCK = 0.5        # presses ignored this long after the letter opens
+LETTER_HOLD = 4.0        # once complete, the letter goes on by itself after this long
 TUTORIAL_LOCK = 0.3      # presses ignored this long after the card opens
 INTRO_TIME = 2.0         # "NIGHT n"
 CLEARED_TIME = 3.5       # the dawn tally

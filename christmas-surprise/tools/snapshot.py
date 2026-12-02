@@ -113,6 +113,13 @@ def main(out_dir: str) -> None:
     s.run(3.0)
     s.shot("title.png")
 
+    mt.update(DT, FrameInput(starts={"p1": True}, confirms={"p1": True}, pauses={"p1": True}, any_button=True))
+    assert mt.state == m.LETTER
+    s.run(3.5)
+    s.shot("letter_partial.png")
+    s.run(4.0)
+    s.shot("letter.png")
+
     mt.state, mt.t, mt.tutorial = m.TUTORIAL, 0.0, Demo()
     s.run(1.5)
     s.shot("tutorial.png")

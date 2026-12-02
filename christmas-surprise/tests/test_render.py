@@ -5,7 +5,7 @@ from arqade_common.input import LastDevice
 
 from christmas_surprise import config
 from christmas_surprise.hiscores import Hiscores
-from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, NAME_ENTRY, PLAY, TITLE,
+from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, LETTER, NAME_ENTRY, PLAY, TITLE,
                                       TUTORIAL, Match, NameEntry)
 from christmas_surprise.night import CAUGHT, DAWN, Night
 from christmas_surprise.render import Renderer
@@ -21,7 +21,7 @@ def setup():
 
 def test_every_screen_draws():
     surface, m, r = setup()
-    for state in (TITLE, TUTORIAL, INTRO, PLAY, CLEARED, GAME_OVER, NAME_ENTRY, HISCORES):
+    for state in (TITLE, LETTER, TUTORIAL, INTRO, PLAY, CLEARED, GAME_OVER, NAME_ENTRY, HISCORES):
         m.state = state
         if m.night is None:
             m.night = Night(1, ("p1", "p2"), random.Random(0), lives=3, score=0)
@@ -75,7 +75,7 @@ def test_every_screen_draws_more_than_the_bare_room():
     surface, m, r = setup()
     m.hiscores.add("ROB", 1200, 2)
     ref = pygame.Surface(surface.get_size())
-    for state in (TITLE, TUTORIAL, INTRO, PLAY, CLEARED, GAME_OVER, NAME_ENTRY, HISCORES):
+    for state in (TITLE, LETTER, TUTORIAL, INTRO, PLAY, CLEARED, GAME_OVER, NAME_ENTRY, HISCORES):
         m.state = state
         if state == NAME_ENTRY:
             m.name_entry = NameEntry()
@@ -185,3 +185,16 @@ def test_the_caught_santa_is_only_on_the_panel():
     santa.away = 0.1
     r.draw(m, [], 0)
     assert _region(surface, (440, 360, 60, 110)) == with_santa
+
+
+def test_the_letter_draws_partway_and_complete_on_cream_paper():
+    surface, m, r = setup()
+    m.state = LETTER
+    cream = (255, 246, 214)
+    for seconds in (0.0, 2.0, 100.0):
+        m.letter.t = seconds
+        r.draw(m, [], 1 / 60)
+        # the centre may sit on a ruled line or a letter: look for paper in a small box around it
+        assert any(surface.get_at((x, y))[:3] == cream for x in range(470, 491, 2)
+                   for y in range(260, 281, 2)), seconds
+    assert m.letter.complete

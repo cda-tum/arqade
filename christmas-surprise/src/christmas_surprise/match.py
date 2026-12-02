@@ -1,6 +1,6 @@
 """Screen flow. Pure (no pygame): one FrameInput per frame in, events out.
 
-  title -> HOW TO PLAY -> "NIGHT n" -> play (Start pauses: resume / quit to title)
+  title -> Robert's letter -> HOW TO PLAY -> "NIGHT n" -> play (Start pauses: resume / quit to title)
         -> cleared -> "NIGHT n+1" ...    a dawn with lives left replays the night
         -> game over -> initials (if it's a high score) -> high scores -> title
 
@@ -18,13 +18,14 @@ from christmas_surprise import config
 from christmas_surprise.ai import SantaBot
 from christmas_surprise.controls import FrameInput, PadInput
 from christmas_surprise.hiscores import Hiscores
+from christmas_surprise.letter import Letter
 from christmas_surprise.night import CLEARED as N_CLEARED
 from christmas_surprise.night import DAWN, OVER, PLAY as N_PLAY, Night
 from christmas_surprise.tutorial import Demo
 
 __all__ = ["FrameInput", "PadInput", "Match", "NameEntry", "LETTERS"]
 
-TITLE, TUTORIAL, INTRO, PLAY = "title", "tutorial", "intro", "play"
+TITLE, LETTER, TUTORIAL, INTRO, PLAY = "title", "letter", "tutorial", "intro", "play"
 CLEARED, GAME_OVER, NAME_ENTRY, HISCORES = "cleared", "game_over", "name_entry", "hiscores"
 LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 PAUSE_ITEMS = ("RESUME", "QUIT TO TITLE")
@@ -77,6 +78,7 @@ class Match:
         self.paused, self.pause_row = False, 0
         self.name_entry: NameEntry | None = None
         self.new_rank: int | None = None
+        self.letter = Letter()
         self.tutorial = Demo()
         self.demo: Night
         self.demo_bots: dict[str, SantaBot] = {}
@@ -134,11 +136,28 @@ class Match:
                 events.append(("menu",))
         a = _a(inp)
         if any(inp.starts.values()) or (a and self.row == ROW_START):
-            self.tutorial = Demo()
-            self._set_state(TUTORIAL)
+            self.letter = Letter()
+            self._set_state(LETTER)
             events.append(("start",))
         elif a and self.row == ROW_QUIT:
             self.quit_requested = True
+
+    def _on_letter(self, dt: float, inp: FrameInput, events: list) -> None:
+        """After the lock, a press shows the rest of the letter, the next one goes on, and so does
+        the hold once it is all there."""
+        self.letter.update(dt)
+        if self.t >= config.LETTER_LOCK and inp.any_button:
+            if self.letter.complete:
+                self._open_tutorial()
+            else:
+                self.letter.finish()
+                events.append(("menu",))
+        elif self.letter.done:
+            self._open_tutorial()
+
+    def _open_tutorial(self) -> None:
+        self.tutorial = Demo()
+        self._set_state(TUTORIAL)
 
     def _on_tutorial(self, dt: float, inp: FrameInput, events: list) -> None:
         events += self.tutorial.update(dt)
