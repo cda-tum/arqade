@@ -255,9 +255,9 @@ def robert_look(blink: bool) -> str:
     return robert_scene(sitting(robert_head(eyes, brows, mouth)), 160, 160)
 
 
-def big_robert(head: str, arms_front: str, arms_back: str = "", extra: str = "") -> str:
+def big_robert(head: str, arms_front: str, arms_back: str = "", extra: str = "", x: float = 84) -> str:
     """Waist-up Robert for the caught panel and the game-over screen (220 x 200)."""
-    body = g(arms_back + polo() + g(head, "translate(-6,-62)") + arms_front, "translate(84,140) scale(1.2)")
+    body = g(arms_back + polo() + g(head, "translate(-6,-62)") + arms_front, f"translate({x},140) scale(1.2)")
     return svg(220, 200, body + extra)
 
 
@@ -297,7 +297,8 @@ def robert_gameover() -> str:
     over = (line("M38 30 Q0 50 -44 22", INK, 16) + line("M38 30 Q0 50 -44 22", SKIN, 10)
             + inked("M-52 14 q6 -6 14 -2 q4 6 0 12 q-8 4 -14 -2z", SKIN, 2.5)
             + line("M-46 13 v6 M-42 13 v7", "#c47c5e", 1.5))
-    return big_robert(robert_head(eyes, brows, mouth), sleeves + under + over)
+    # x=94: the folded-arm sleeve reaches further left than the caught pose's, so clear the edge
+    return big_robert(robert_head(eyes, brows, mouth), sleeves + under + over, x=94)
 
 
 # ------------------------------------------------------------------------------------------ Santa
