@@ -48,5 +48,6 @@ INTRO_TIME = 2.0         # "NIGHT n"
 CLEARED_TIME = 3.5       # the dawn tally
 GAME_OVER_LOCK = 1.5     # the game-over screen ignores buttons this long
 HISCORES_TIME = 6.0
+HISCORES_LOCK = 0.3      # the table ignores buttons this long, so the last initial's A can't skip it
 
 COLOR_FPS = (255, 255, 255)

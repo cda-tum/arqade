@@ -81,6 +81,7 @@ class Match:
         self.demo: Night
         self.demo_bots: dict[str, SantaBot] = {}
         self._wait_release = False
+        self._demo_rng = random.Random(self.rng.randrange(1 << 30))  # the demo never moves the nights' rng
         self._new_demo()
 
     # --- the state machine ------------------------------------------------------------------
@@ -199,7 +200,8 @@ class Match:
 
     def back_to_title(self) -> None:
         """Leave whatever is going on for the title. The title then ignores confirms until the
-        buttons and the stick are let go, so the A that picked QUIT TO TITLE can't start a match."""
+        buttons and the stick are let go, so the A that picked QUIT TO TITLE can't start a match.
+        The cursor stays on its row, except that it is never left on QUIT (min(row, START))."""
         self.state, self.t = TITLE, 0.0
         self.paused = False
         self.night = None
@@ -209,8 +211,8 @@ class Match:
         self._new_demo()
 
     def _new_demo(self) -> None:
-        self.demo = Night(1, ("p1",), self.rng, lives=99, score=0)
-        self.demo_bots = {"p1": SantaBot("p1", self.rng)}
+        self.demo = Night(1, ("p1",), self._demo_rng, lives=99, score=0)
+        self.demo_bots = {"p1": SantaBot("p1", self._demo_rng)}
 
     def _run_demo(self, dt: float) -> None:
         if self.demo.state != N_PLAY:

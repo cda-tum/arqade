@@ -4,7 +4,8 @@ from christmas_surprise import config
 from christmas_surprise.hiscores import Hiscores
 from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, NAME_ENTRY, PLAY, TITLE,
                                       TUTORIAL, FrameInput, Match, PadInput)
-from christmas_surprise.night import OVER
+from christmas_surprise import match as match_module
+from christmas_surprise.night import DAWN, OVER
 
 DT = 1 / 60
 
@@ -119,3 +120,84 @@ def test_game_over_then_initials_then_the_table():
     for _ in range(3):
         m.update(DT, press(a=True))
     assert m.state == HISCORES and m.hiscores.entries[0].score == 500
+
+
+def in_play(players=1):
+    m = started(players)
+    step(m, config.INTRO_TIME + DT)
+    assert m.state == PLAY
+    return m
+
+
+def test_quit_to_title_waits_for_the_buttons_to_be_let_go():
+    m = in_play()
+    m.update(DT, press(start=True))
+    m.update(DT, press(nav=(0, 1)))
+    m.update(DT, press(a=True))
+    assert m.state == TITLE
+    m.update(DT, press(a=True))
+    m.update(DT, press(start=True))
+    assert m.state == TITLE and not m.quit_requested
+    m.update(DT, idle())
+    m.update(DT, press(start=True))
+    assert m.state == TUTORIAL
+
+
+def test_the_lives_clamp_when_the_night_ends_on_minus_one():
+    m = in_play()
+    m.night.lives = -1
+    m.night.state = OVER
+    step(m, DT)
+    assert m.state == GAME_OVER and m.lives == 0
+
+
+def test_a_dawn_replays_the_same_night_with_lives_carried_over():
+    m = in_play()
+    m.night.lives = 2
+    m.night.state = DAWN
+    step(m, DT)
+    assert m.state == INTRO and m.number == 1 and m.lives == 2
+    step(m, config.INTRO_TIME + DT)
+    assert m.state == PLAY and m.night.number == 1 and m.night.lives == 2
+
+
+def test_events_for_start_and_menu_changes():
+    m = Match(random.Random(0), Hiscores(None))
+    assert ("menu",) in m.update(DT, press(nav=(0, 1)))
+    m.row = 0
+    assert ("menu",) in m.update(DT, press(nav=(1, 0)))
+    assert m.players == 2
+    assert ("menu",) not in m.update(DT, press(nav=(1, 0))), "no change, no sound"
+    assert ("start",) in m.update(DT, press(start=True))
+
+
+def test_confirmed_initials_are_posted(monkeypatch):
+    posted = []
+    monkeypatch.setattr(match_module.web, "post_score", lambda *a: posted.append(a))
+    m = in_play()
+    m.night.score = 500
+    m.night.lives = 0
+    m.night.state = OVER
+    step(m, DT + config.GAME_OVER_LOCK)
+    m.update(DT, press(a=True))
+    for _ in range(3):
+        m.update(DT, press(a=True))
+    assert posted == [("christmas-surprise", "default", 500, "AAA")]
+
+
+def test_the_stick_alone_does_not_dismiss_the_card():
+    m = Match(random.Random(0), Hiscores(None))
+    m.update(DT, press(start=True))
+    step(m, config.TUTORIAL_LOCK + 0.5)
+    m.update(DT, press(nav=(1, 0)))
+    m.update(DT, press(nav=(0, 1)))
+    assert m.state == TUTORIAL
+
+
+def test_back_and_start_each_resume_from_the_pause_menu():
+    for resume in (press(b=True), press(start=True)):
+        m = in_play()
+        m.update(DT, press(start=True))
+        assert m.paused
+        m.update(DT, resume)
+        assert not m.paused and m.state == PLAY
