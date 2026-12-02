@@ -126,7 +126,7 @@ def sounds() -> dict[str, list[int]]:
 
 
 _ROBERT = {"stir": "stir", "glance": "gasp", "look": "click", "roll": "roll", "sleep": "roll"}
-_PLAIN = {"step": "step", "squeak": "squeak", "pickup": "pickup", "deliver": "jingle", "caught": "caught",
+_PLAIN = {"step": "step", "squeak": "squeak", "pickup": "pickup", "deliver": "jingle", "caught": "caught", "dawn": "caught",
           "chimney": "puff", "cleared": "fanfare", "over": "gameover", "menu": "menu", "start": "start",
           "pause": "menu"}  # Start pausing blips like a menu row; hide, unhide and back are silent
 
@@ -163,6 +163,9 @@ class Audio:
 
     def _sound(self, samples: list[int]) -> pygame.mixer.Sound:
         buf = array.array("h", samples)
+        if self.freq != SAMPLE_RATE:  # the mixer may already run at 44100 Hz (pygame.init does that)
+            ratio = SAMPLE_RATE / self.freq
+            buf = array.array("h", (buf[min(len(buf) - 1, int(i * ratio))] for i in range(int(len(buf) / ratio))))
         if self.channels > 1:
             wide = array.array("h", [0]) * (len(buf) * self.channels)
             for ch in range(self.channels):

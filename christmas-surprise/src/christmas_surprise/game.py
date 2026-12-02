@@ -9,6 +9,7 @@ import pygame
 from arqade_common import runtime, web
 
 from christmas_surprise import config
+from christmas_surprise import audio as audio_module
 from christmas_surprise.audio import make_audio
 from christmas_surprise.display import make_display, present
 from christmas_surprise.fonts import load_font
@@ -55,6 +56,7 @@ async def _leave(inp: Input, match: Match, surface: pygame.Surface, window: pyga
 
 
 async def run(fullscreen: bool, window_size: str, show_fps: bool) -> None:
+    pygame.mixer.pre_init(audio_module.SAMPLE_RATE, -16, 1, 512)
     pygame.init()
     pygame.joystick.init()
     start_devices()

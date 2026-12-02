@@ -67,3 +67,20 @@ def test_make_audio_is_silent_when_the_mixer_will_not_start(monkeypatch):
     monkeypatch.setattr(pygame.mixer, "get_init", lambda: None)
     monkeypatch.setattr(pygame.mixer, "init", broken)
     assert isinstance(audio.make_audio(), audio.SilentAudio)
+
+
+def test_sounds_keep_their_length_when_the_mixer_runs_at_44100_stereo():
+    import pygame
+
+    pygame.mixer.quit()
+    pygame.mixer.init(44100, -16, 2, 512)
+    try:
+        a = audio.Audio()
+        assert a.freq == 44100 and a.channels == 2
+        assert abs(a.sounds["snore"].get_length() - 1.6) < 0.05
+    finally:
+        pygame.mixer.quit()
+
+
+def test_dawn_sounds_like_being_caught():
+    assert audio.sound_for(("dawn",)) == "caught"
