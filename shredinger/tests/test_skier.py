@@ -76,6 +76,15 @@ def test_the_stick_carves_across_the_slope_and_slows_the_skier():
     assert s.speed < 200.0
 
 
+def test_a_held_carve_crosses_the_slope_briskly():
+    s = skier(speed=50.0)
+    run(s, 8, Controls(steer=1.0))
+    sideways = s.speed * math.sin(math.radians(s.heading))
+    downhill = s.speed * math.cos(math.radians(s.heading))
+    assert sideways > 130.0      # the whole slope in about four seconds
+    assert downhill < config.GRAVITY / config.DRAG / 2   # but it costs progress downhill
+
+
 def test_a_tap_of_a_hops_but_doesnt_spin_until_it_is_pressed_again():
     s = skier(speed=150.0)
     s.update(DT, Controls(spin=True))

@@ -40,6 +40,8 @@ TUCK_DRAG = 0.95         # stick down: ~274 px/s
 BRAKE_DRAG = 3.4         # stick up: snowplough
 POWDER_DRAG = 2.4        # deep snow is slow
 MAX_HEADING = 66.0       # how far across the slope the skis can point
+CARVE_HOLD = 0.6         # share of the downhill pull a carve keeps whatever its heading:
+                         # at full steer it settles near 150 px/s, ~140 of it sideways
 TURN_RATE = 300.0        # deg/s the skis swing round towards the stick
 ICE_TURN = 0.35          # on ice they swing this much slower
 MIN_SPEED = 25.0

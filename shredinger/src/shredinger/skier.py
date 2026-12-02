@@ -243,7 +243,8 @@ class Skier:
         if self.on_powder:
             drag *= config.POWDER_DRAG / config.DRAG
         h = math.radians(self.heading)
-        self.speed += (config.GRAVITY * math.cos(h) - drag * self.speed) * dt
+        pull = config.CARVE_HOLD + (1.0 - config.CARVE_HOLD) * math.cos(h)
+        self.speed += (config.GRAVITY * pull - drag * self.speed) * dt
         self.speed = max(config.MIN_SPEED, self.speed)
         self.x += self.speed * math.sin(h) * dt
         self.y += self.speed * math.cos(h) * dt
