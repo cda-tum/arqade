@@ -10,7 +10,7 @@ import math
 import random
 
 import pygame
-from arqade_common.input import LastDevice
+from arqade_common.input import KEYBOARD, LastDevice
 
 from christmas_surprise import config, fonts, room, sprites, tutorial
 from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, LETTERS, NAME_ENTRY,
@@ -31,6 +31,7 @@ PINK = (255, 154, 138)
 CARD = (30, 26, 62)
 CARD_EDGE = (226, 176, 74)
 PLAYER_COLOR = {"p1": (64, 140, 255), "p2": (236, 60, 60)}
+KEYBOARD_STICKS = {"p1": "WASD", "p2": "ARROWS"}   # the keys that stand in for each player's stick
 
 SKY_NIGHT = ((13, 20, 54), (30, 40, 92))     # top, horizon
 SKY_DAWN = ((96, 70, 140), (255, 154, 138))
@@ -56,6 +57,9 @@ DELIVERED_AT = {"nightstand": (318, 470), "desk": (410, 420), "tree": (742, 470)
                 "stocking": (832, 348)}
 DELIVERED_STEP = {"nightstand": (-14, 0), "desk": (-24, 0), "tree": (26, 0), "stocking": (0, -10)}
 PUFF_TIME = 0.7
+SKY_STEPS = 48
+CAUGHT_SCALE, BURST_SCALE, GAMEOVER_SCALE = 1.5, 1.2, 1.6
+INTRO_BURST, INTRO_POP = 1.3, 0.8
 SNORE_FROM = (88, 330)
 STIR_MARK = (70, 300)
 
@@ -79,6 +83,7 @@ class Renderer:
         self._popups: list[list] = []
         self._scene = pygame.Surface((W, H))
         self._half = pygame.Surface((W // 2, H // 2))
+        self._half_frame = 0   # the tutorial's half-size demo is refreshed every other frame
         self._beams = {name: self._dimmed(self.art[name], 120) for name in ("beam_glance", "beam_look")}
         self._lamp_glow = self._radial(250, (120, 82, 30))
         self._pills: dict[tuple, pygame.Surface] = {}
@@ -86,12 +91,27 @@ class Renderer:
         for y in range(260):
             v = round(140 + 115 * max(0.0, (y - 150) / 110) ** 1.5)
             pygame.draw.line(self._title_shade, (v, v, min(255, v + 10)), (0, y), (W, y))
+        self._prewarm()
         stars = random.Random(7)
         self._stars = [(stars.randrange(WINDOW.left + 4, WINDOW.right - 4),
                         stars.randrange(WINDOW.top + 4, WINDOW.top + 110), stars.random() * 6)
                        for _ in range(14)]
 
     # --- caches -------------------------------------------------------------------------------
+
+    def _prewarm(self) -> None:
+        """Make the first catch, intro and game over hitch-free: every scaling and sky up front."""
+        for name, flip, scale in (("robert_caught", False, CAUGHT_SCALE), ("burst", False, BURST_SCALE),
+                                  ("burst", False, INTRO_BURST), ("burst", False, INTRO_BURST * INTRO_POP),
+                                  ("santa_frozen_p1", True, CAUGHT_SCALE),
+                                  ("santa_frozen_p2", True, CAUGHT_SCALE),
+                                  ("robert_gameover", False, GAMEOVER_SCALE)):
+            self.img(name, flip, scale)
+        for step in range(SKY_STEPS + 1):
+            self._sky(step / SKY_STEPS)
+        for spot in room.DELIVERY.values():
+            for level in range(8):
+                self._glow(round(spot.x1 - spot.x0) + 40, level)
 
     def img(self, name: str, flip: bool = False, scale: float = 1.0) -> pygame.Surface:
         key = (name, flip, scale)
@@ -188,10 +208,10 @@ class Renderer:
         return self._glows[key]
 
     def _sky(self, progress: float) -> pygame.Surface:
-        step = max(0, min(48, round(progress * 48)))
+        step = max(0, min(SKY_STEPS, round(progress * SKY_STEPS)))
         surf = self._skies.get(step)
         if surf is None:
-            f = step / 48
+            f = step / SKY_STEPS
             top, low = lerp(SKY_NIGHT[0], SKY_DAWN[0], f), lerp(SKY_NIGHT[1], SKY_DAWN[1], f)
             surf = pygame.Surface(WINDOW.size)
             for y in range(WINDOW.height):
@@ -207,6 +227,8 @@ class Renderer:
             self.t += dt
         self._apply(events, match, dt)
         state = match.state
+        if state != TUTORIAL:
+            self._half_frame = 0   # a new card draws its demo on its first frame
         if state == TITLE:
             self.draw_scene(match.demo, title=True)
             self._title(match)
@@ -302,7 +324,10 @@ class Renderer:
                 px, py = PEEK[name]
                 for i, p in enumerate(players):
                     self._player_mark(s, p, px - 10 + 22 * i, py - 50)
+        on_panel = night.caught_by if night.state == CAUGHT else ()
         for p, santa in night.santas.items():
+            if p in on_panel:
+                continue
             if santa.in_room and santa.hidden_in is None:
                 self._santa(s, p, santa, robert.state in (GLANCE, LOOK), two)
             elif not santa.in_room and santa.away > config.RESPAWN_TIME - PUFF_TIME:
@@ -454,16 +479,17 @@ class Renderer:
         shake = 0
         if night.t < 0.2:
             shake = round(math.sin(night.t * 90) * 6)
-        self.put("robert_caught", 250 + shake, H, scale=1.5)
-        self.put("burst", 480 + shake, 86, scale=1.2)
+        self.put("robert_caught", 250 + shake, H, scale=CAUGHT_SCALE)
+        self.put("burst", 480 + shake, 86, scale=BURST_SCALE)
         bx, by = sprites.anchor("burst")
-        burst = self.img("burst", False, 1.2)
-        centre = (480 - bx * 1.2 + burst.get_width() / 2 + shake, 86 - by * 1.2 + burst.get_height() / 2)
+        burst = self.img("burst", False, BURST_SCALE)
+        centre = (480 - bx * BURST_SCALE + burst.get_width() / 2 + shake,
+                  86 - by * BURST_SCALE + burst.get_height() / 2)
         self.write("NICE TRY!", 64, centre, RED, outline=4)
         players = night.caught_by
         for i, p in enumerate(players):
             x = 720 + (i - (len(players) - 1) / 2) * 150 - shake
-            self.put(f"santa_frozen_{p}", x, 470, True, scale=1.5)
+            self.put(f"santa_frozen_{p}", x, 470, True, scale=CAUGHT_SCALE)
 
     def _pause(self, match: Match) -> None:
         s = self.surface
@@ -511,8 +537,10 @@ class Renderer:
         self.write(tutorial.HEADING, 62, (W // 2, 14), YELLOW, "midtop", 4)
         for i, line in enumerate(tutorial.GOAL):
             self.write(line, 30, (W // 2, 92 + i * 34), WHITE, "midtop", 2)
-        self.draw_scene(demo.night, dest=self._scene)
-        pygame.transform.smoothscale(self._scene, self._half.get_size(), self._half)
+        if self._half_frame % 2 == 0:   # 30 fps is plenty for a demo at half size, and halves the cost
+            self.draw_scene(demo.night, dest=self._scene)
+            pygame.transform.smoothscale(self._scene, self._half.get_size(), self._half)
+        self._half_frame += 1
         box = self._half.get_rect(topleft=(34, 172))
         pygame.draw.rect(s, INK, box.inflate(14, 14), border_radius=8)
         pygame.draw.rect(s, CARD_EDGE, box.inflate(8, 8), border_radius=6)
@@ -550,10 +578,10 @@ class Renderer:
                 self.write(label, 24, (x, y + 1), WHITE if lit else (150, 146, 180), outline=0)
 
     def _intro(self, match: Match) -> None:
-        pop = min(1.0, match.t / 0.15)
-        scale = 1.0 if pop >= 1 else 0.8
-        self.put("burst", W / 2 - 130 * 1.3 * scale, 170, scale=1.3 * scale)
-        self.write(f"NIGHT {match.number}", 72, (W / 2, 170 + 58 * scale), RED, outline=4)
+        pop = 1.0 if match.t >= 0.15 else INTRO_POP   # the burst pops in
+        scale = INTRO_BURST * pop
+        self.put("burst", W / 2 - 130 * scale, 170, scale=scale)
+        self.write(f"NIGHT {match.number}", 72, (W / 2, 170 + 58 * pop), RED, outline=4)
         n = config.NIGHT1_PRESENTS + match.number - 1
         self.write(f"{n} PRESENTS", 44, (W / 2, 316), WHITE)
 
@@ -582,7 +610,7 @@ class Renderer:
 
     def _game_over(self, match: Match) -> None:
         self._backdrop(match)
-        self.put("robert_gameover", 230, H, scale=1.6)
+        self.put("robert_gameover", 230, H, scale=GAMEOVER_SCALE)
         self.write("GAME OVER", 64, (660, 120), RED, outline=4)
         self.write("SEE YOU NEXT YEAR!", 48, (660, 210), YELLOW, outline=4)
         self.write("FINAL SCORE", 34, (660, 300), WHITE)
@@ -605,7 +633,11 @@ class Renderer:
             if i == pos:
                 pygame.draw.polygon(self.surface, YELLOW, [(x - 12, 216), (x + 12, 216), (x, 202)])
                 pygame.draw.polygon(self.surface, YELLOW, [(x - 12, 344), (x + 12, 344), (x, 358)])
-        hint = self.text("STICK: LETTER     A: NEXT     B: BACK", 30, WHITE, 2)
+        p = self.last_device.latest
+        on_keys = self.last_device[p] == KEYBOARD
+        stick = KEYBOARD_STICKS[p] if on_keys else "STICK"
+        a, b = self.last_device.label("a", p), self.last_device.label("b", p)
+        hint = self.text(f"{stick}: LETTER     {a}: NEXT     {b}: BACK", 30, WHITE, 2)
         rect = hint.get_rect(center=(W // 2, 490))
         self.pill(rect.inflate(36, 10))
         self.surface.blit(hint, rect)

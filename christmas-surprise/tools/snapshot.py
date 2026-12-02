@@ -80,25 +80,27 @@ class Shooter:
         return night
 
 
-def sprite_sheet(path: str) -> None:
+def sprite_sheet(path: str, width: int = 1600) -> None:
+    """Every sprite but the room, labelled; laid out in rows first, then the sheet sized to fit."""
     art = sprites.load()
     font = fonts.load_font(16)
-    names = [n for n in sprites.SPRITES if n != "room"]
-    sheet = pygame.Surface((1600, 1500))
-    sheet.fill((52, 48, 86))
-    x = y = row_h = 0
-    for name in names:
-        surf = art[name]
-        w, h = surf.get_size()
+    cells, x, y, row_h = [], 0, 0, 0
+    for name in (n for n in sprites.SPRITES if n != "room"):
+        w, h = art[name].get_size()
         cell_w = max(w, font.size(name)[0]) + 12
-        if x + cell_w > sheet.get_width():
+        if x and x + cell_w > width:
             x, y, row_h = 0, y + row_h, 0
-        pygame.draw.rect(sheet, (80, 76, 120), (x + 4, y + 4, w, h), 1)
-        sheet.blit(surf, (x + 4, y + 4))
-        sheet.blit(font.render(name, True, (255, 240, 200)), (x + 4, y + h + 6))
+        cells.append((name, x, y))
         x += cell_w
         row_h = max(row_h, h + 30)
-    pygame.image.save(sheet.subsurface((0, 0, sheet.get_width(), min(sheet.get_height(), y + row_h))), path)
+    sheet = pygame.Surface((width, y + row_h))
+    sheet.fill((52, 48, 86))
+    for name, x, y in cells:
+        surf = art[name]
+        pygame.draw.rect(sheet, (80, 76, 120), (x + 4, y + 4, *surf.get_size()), 1)
+        sheet.blit(surf, (x + 4, y + 4))
+        sheet.blit(font.render(name, True, (255, 240, 200)), (x + 4, y + surf.get_height() + 6))
+    pygame.image.save(sheet, path)
     print("wrote", os.path.basename(path))
 
 
