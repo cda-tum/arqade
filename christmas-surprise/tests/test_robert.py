@@ -106,3 +106,33 @@ def test_sleep_resets_him():
         r.update(DT)
     r.sleep()
     assert r.state == ASLEEP and not r.watching
+
+
+def _in_look(seed=8):
+    r = Robert(3, random.Random(seed))
+    r.state, r.t = LOOK, 0.0
+    return r
+
+
+def test_wake_right_after_a_look_ends_by_itself_gives_a_glance():
+    r = _in_look()
+    run(r, config.LOOK_TIME + 0.1)
+    assert r.state == ASLEEP
+    r.next_kind = LOOK
+    assert r.wake() and r.next_kind == GLANCE
+
+
+def test_wake_right_after_a_catch_during_a_look_gives_a_glance():
+    r = _in_look()
+    r.sleep()  # Night does this after a catch
+    r.next_kind = LOOK
+    assert r.wake() and r.next_kind == GLANCE
+
+
+def test_a_look_stays_a_look_after_the_cooldown():
+    r = _in_look()
+    r.sleep()
+    r.asleep_for = 99.0
+    run(r, config.LOOK_COOLDOWN + 0.1)
+    r.next_kind = LOOK
+    assert r.wake() and r.next_kind == LOOK

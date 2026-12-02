@@ -36,10 +36,12 @@ class Robert:
     def __init__(self, night: int, rng: random.Random) -> None:
         self.plan = plan_for(night)
         self.rng = rng
-        self.last_was_look = False
+        self.state = ASLEEP
         self.sleep()
 
     def sleep(self) -> None:
+        """Back to sleep (a look or glance ended, or Night after a catch). Remembers a look."""
+        self.last_was_look = self.state == LOOK
         self.state = ASLEEP
         self.t = 0.0
         self.asleep_for = self.rng.uniform(self.plan.asleep_min, self.plan.asleep_max)
@@ -81,7 +83,6 @@ class Robert:
             return {GLANCE: ["glance"], LOOK: ["look"], FAKE: ["roll"]}[kind]
         done = {GLANCE: config.GLANCE_TIME, LOOK: config.LOOK_TIME, FAKE: config.FAKE_TIME}
         if self.state in done and self.t >= done[self.state]:
-            self.last_was_look = self.state == LOOK
             self.sleep()
             return ["sleep"]
         return []
