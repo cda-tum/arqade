@@ -138,6 +138,17 @@ decoration only.
 1. **Title:** the room with Robert asleep and a demo Santa (the AI) sneaking
    about. The logo goes on top. The menu: PLAYERS 1/2, START, QUIT (QUIT quits
    at once, Start begins from any row).
+1b. **Robert's letter to Santa** (added 2026-12-02 at the user's request): after Start on
+   the title and before the HOW TO PLAY card, on every match started from the title.
+   - It is a full-screen Christmas list from Robert to Santa: lined cream notepaper on the
+     night-purple wall, with Robert's TUM cap doodled in a corner. The lines appear one
+     after another, like being written.
+   - The text: Robert complains that Santa isn't efficient enough and wants a meeting
+     about more pragmatic approaches to delivery. The P.S. ties it to the game: being
+     caught means the meeting happens on the spot. The text lives in `letter.py`.
+   - Any button skips to the HOW TO PLAY card after a 0.5 s lock. A first press while
+     lines are still appearing shows the whole letter; the next press goes on. It goes on
+     by itself 4 s after the last line has appeared.
 2. **HOW TO PLAY card:**
    - the goal: "Deliver every present before dawn. Don't let Robert see you!";
    - a scripted demo made with the game's own code: Santa walks, Robert glances

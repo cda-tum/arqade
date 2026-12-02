@@ -1832,6 +1832,94 @@ def test_a_look_lights_the_room():
 
 ---
 
+### Task 9b: Robert's letter to Santa (added at the user's request)
+
+**Files:**
+- Create: `christmas-surprise/src/christmas_surprise/letter.py`
+- Modify: `christmas-surprise/src/christmas_surprise/match.py` (a new LETTER state between TITLE and
+  TUTORIAL), `config.py` (the letter's timings), `render.py` (draw the letter screen),
+  `tools/snapshot.py` (`letter.png` and `letter_partial.png`)
+- Test: `christmas-surprise/tests/test_letter.py`, and update `tests/test_match.py` and
+  `tests/test_render.py`
+
+**Interfaces:**
+- **Produces** `letter.LINES: tuple[tuple[str, str], ...]`, a list of (style, text) pairs, where
+  style is one of `"heading"`, `"body"`, `"item"`, `"signature"` and `"ps"`.
+- **Produces** `letter.Letter`, with `.t`, `.update(dt)`, `.shown -> int` (lines visible so far),
+  `.complete -> bool`, `.finish()` (show every line at once) and `.done -> bool` (time to go on).
+- **Produces** `match.LETTER`, a state. TITLE's start now goes to LETTER, and LETTER goes to
+  TUTORIAL.
+
+**The text** (exactly this; the user may tweak it later):
+
+```python
+LINES = (
+    ("heading", "DEAR SANTA,"),
+    ("body", "MY CHRISTMAS LIST THIS YEAR IS SHORT:"),
+    ("item", "1. A MEETING WITH YOU. MONDAY, 9:00, MY OFFICE."),
+    ("heading", "AGENDA:"),
+    ("item", "- EFFICIENCY. ONE SLEIGH, ONE NIGHT, TWO BILLION HOMES."),
+    ("item", "  STRICTLY SEQUENTIAL? WE NEED TO TALK."),
+    ("item", "- ROUTING. YOUR CHIMNEY ORDER IS FAR FROM OPTIMAL."),
+    ("item", "  WE HAVE TOOLS FOR THAT."),
+    ("item", "- MORE PRAGMATIC APPROACHES TO DELIVERY."),
+    ("body", "BEST REGARDS,"),
+    ("signature", "ROBERT"),
+    ("ps", "P.S. I SLEEP LIGHTLY. IF I CATCH YOU,"),
+    ("ps", "WE HOLD THE MEETING RIGHT THERE."),
+)
+```
+
+**Timings** (`config.py`):
+- `LETTER_LINE_TIME = 0.55`: one line appears every 0.55 s.
+- `LETTER_LOCK = 0.5`: presses are ignored this long after the letter opens.
+- `LETTER_HOLD = 4.0`: once the last line is shown, the letter goes on by itself after this long.
+
+**The rules:**
+- LETTER opens on Start (or A on START) from the title, and emits `("start",)` as before.
+- After `LETTER_LOCK`, the first `any_button` while lines are still appearing calls `finish()` (all
+  lines at once) and emits `("menu",)`. The next press, or `LETTER_HOLD` seconds after the letter is
+  complete, goes to TUTORIAL. The stick alone does nothing.
+- Start + Select still quits, and the idle exit still applies. Both are handled outside `Match`.
+
+**How it is drawn** (`render.py`, in the game's bold-cartoon style):
+- The room scene, dimmed to 40%.
+- A cream sheet of notepaper (about 700x500, slightly rotated -2° if that reads well, else
+  straight): pale blue ruled lines, a red margin line, and an ink outline with a drop shadow.
+- The lines in Bangers, dark navy ink: headings larger, the items indented, "ROBERT" as a big
+  signature in blue, and the P.S. in red, smaller.
+- In the sheet's top-right corner, Robert's cap from a sprite (crop or scale `robert_glance` or
+  `robert_look`'s head, which is cheap), as a doodle sticker.
+- The newest line fades in over 0.2 s.
+- A blinking "PRESS ANY BUTTON" at the bottom once the letter is complete.
+- Cache the sheet surface and every rendered line, so nothing is re-rendered per frame.
+
+- [ ] **Step 1: Write the failing tests.**
+  - `tests/test_letter.py`:
+    - lines appear one per `LETTER_LINE_TIME`;
+    - `finish()` shows every line;
+    - `done` becomes true `LETTER_HOLD` after the last line;
+    - every line fits the sheet: render each with `fonts.load_font` at its style's size, and assert
+      the width is at most the sheet's text width.
+  - `tests/test_match.py`:
+    - Start on the title goes to LETTER;
+    - presses inside the lock are ignored;
+    - the first press finishes the letter, the second goes to TUTORIAL;
+    - the stick alone does nothing;
+    - the letter goes on by itself after `LETTER_HOLD`.
+    - Update the existing helpers (`started()`, and any test that went straight from TITLE to
+      TUTORIAL) to pass through the letter.
+  - `tests/test_render.py`:
+    - LETTER draws, partway and complete;
+    - the sheet's cream colour is present at the screen centre.
+- [ ] **Step 2: Run them to see them fail.**
+- [ ] **Step 3: Implement** `letter.py`, the LETTER state in `match.py`, the timings in `config.py`,
+  the screen in `render.py`, and the snapshots in `tools/snapshot.py`.
+- [ ] **Step 4: Run the full suite and look at the snapshots** (`letter.png` and `letter_partial.png`).
+- [ ] **Step 5: Commit.** `feat: :love_letter: Robert's Christmas Surprise: Robert's letter to Santa`.
+
+---
+
 ### Task 10: Sound (`audio.py`)
 
 **Files:**
