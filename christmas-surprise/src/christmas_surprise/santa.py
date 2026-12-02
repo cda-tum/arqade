@@ -35,7 +35,7 @@ class Santa:
             self.away -= dt
             return ["back"] if self.in_room else []
         if self.hidden_in is not None:
-            if c.dx or c.down:
+            if c.down or (c.dx and not c.up):  # a diagonal toward up keeps him hidden
                 self.hidden_in = None
                 self.moved = True
                 return ["unhide"]

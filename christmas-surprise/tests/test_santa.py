@@ -38,3 +38,12 @@ def test_the_chimney_takes_santa_away_and_brings_him_back():
     s.update(config.RESPAWN_TIME - DT, PadInput(dx=-1))
     assert not s.in_room and s.x == room.CHIMNEY_X
     assert s.update(2 * DT, PadInput()) == ["back"] and s.in_room
+
+
+def test_a_diagonal_held_while_hidden_stays_hidden():
+    spot = room.HIDING[0]
+    s = Santa("p1", spot.center)
+    s.update(DT, PadInput(up=True))
+    for _ in range(5):
+        assert s.update(DT, PadInput(dx=1, up=True)) == []
+        assert s.hidden_in == spot.name and not s.moved

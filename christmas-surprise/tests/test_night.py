@@ -122,3 +122,13 @@ def test_clearing_the_night_adds_the_time_bonus():
         s.x = room.SACK.center
     assert n.state == CLEARED
     assert n.time_bonus == config.TIME_BONUS_PER_SECOND * int(n.time_left)
+
+
+def test_a_diagonal_held_while_hidden_under_a_look_is_not_caught():
+    n = night()
+    n.santas["p1"].x = room.HIDING[0].center
+    n.update(DT, {"p1": PadInput(up=True)})
+    force(n.robert, LOOK)
+    for _ in range(10):
+        n.update(DT, {"p1": PadInput(dx=1, up=True)})
+    assert n.state == PLAY and n.lives == 3
