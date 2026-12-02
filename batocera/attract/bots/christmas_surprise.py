@@ -23,7 +23,7 @@ resumes it; it never presses Start during play.
 
 from christmas_surprise.ai import SantaBot
 from christmas_surprise.controls import PadInput
-from christmas_surprise.match import GAME_OVER, HISCORES, LETTER, NAME_ENTRY, PLAY, TITLE, TUTORIAL
+from christmas_surprise.match import GAME_OVER, HISCORES, LETTER, NAME_ENTRY, PLAY, TITLE, TITLE_ROWS, TUTORIAL
 from christmas_surprise.robert import ASLEEP
 
 SECONDS = 80.0
@@ -80,8 +80,9 @@ class Bot:
     def title(self, match, t):
         if match.players == PLAYERS:
             self.press("start", t)  # Start starts from any row, QUIT's included
-        elif self.pads.frame % 2 == 0 and match.row == 0:  # every push needs a let-go before the next
-            self.pads.stick(0, 1.0, 0.0)
+        elif self.pads.frame % 2 == 0:  # every push needs a let-go before the next
+            on_players = match.row == TITLE_ROWS.index("PLAYERS")
+            self.pads.stick(0, 1.0 if on_players else 0.0, 0.0 if on_players else -1.0)
 
     def sneak(self, match):
         if match.night is not self.night:  # a new night: fresh bots

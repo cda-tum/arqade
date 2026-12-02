@@ -15,8 +15,9 @@ The title is lettered on the tag the way the title screen letters it (Renderer.t
 small in white and CHRISTMAS SURPRISE in the game's red, both in Bangers with an ink outline,
 tilted 4 degrees like a sticker pressed on by hand, with a hard ink shadow under it.
 
-Everything is the game's own: its PNG sprites (christmas_surprise.sprites.load()), smoothly scaled,
-as the game's art is smooth rather than pixel art; its font and its colours (render.INK, WHITE and
+Everything is the game's own: its sprites, rendered from the game's own SVGs at logo size by
+render_christmas_art.py (christmas_surprise_art/; the game's PNGs are too small to scale up) and
+smoothly scaled down, as the game's art is smooth rather than pixel art; its font and its colours (render.INK, WHITE and
 RED, the tags' cream, strip and string from art/tag_*.svg, the room's wall purples). The marquee is
 the title alone.
 """
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import math
 import sys
+from pathlib import Path
 
 import kit
 import pygame
@@ -43,28 +45,42 @@ CREAM, STRIP = (255, 247, 214), (232, 217, 176)  # tag_*.svg: #fff7d6 and #e8d9b
 STRING = (230, 43, 58)                    # tag_*.svg: #e62b3a
 TILT = 4  # degrees, anticlockwise: the title rises to the right like a sticker
 HEAD_TURN = -52  # degrees: robert_glance lies on his pillow; this sits his head up
-GLANCE_HEAD = pygame.Rect(0, 0, 100, 120)  # robert_glance without his arm (hidden by the tag anyway)
-CARRY = (30, -36)  # render.Renderer._santa: the present's bottom centre from Santa's feet
+GLANCE_HEAD = (0, 0, 100 / 160, 1)  # robert_glance's left 100 of 160 px: no arm (the tag hides it)
+CARRY = (30 / 90, -36 / 110)  # render.Renderer._santa: the present's bottom centre from Santa's
+#                               feet, +30 and -36 px on a 90 x 110 Santa
+ART = Path(__file__).resolve().parent / "christmas_surprise_art"  # render_christmas_art.py
+
+
+def hero_art(name: str) -> tuple[pygame.Surface, float]:
+    """A sprite rendered large from the game's SVG, and how many times game size it is."""
+    surf = pygame.image.load(str(ART / f"{name}.png")).convert_alpha()
+    return surf, surf.get_width() / sprites.SPRITES[name][0]
 
 
 def robert(k: float) -> pygame.Surface:
     """Robert's glancing head (and a shoulder for the tag to hide), upright, `k` times game size."""
-    glance = sprites.load()["robert_glance"].subsurface(GLANCE_HEAD)
-    return kit.trim(pygame.transform.rotozoom(glance, HEAD_TURN, k))
+    glance, art_k = hero_art("robert_glance")
+    w, h = glance.get_size()
+    head = glance.subsurface((0, 0, round(w * GLANCE_HEAD[2]), round(h * GLANCE_HEAD[3])))
+    turned = kit.trim(pygame.transform.rotozoom(head, HEAD_TURN, 1))
+    f = k / art_k
+    return pygame.transform.smoothscale(turned, (round(turned.get_width() * f), round(turned.get_height() * f)))
 
 
 def santa(k: float) -> tuple[pygame.Surface, int]:
     """P1's Santa frozen with a present, `k` times game size, and his feet's x on the result."""
-    sp = sprites.load()
-    body, gift = sp["santa_frozen_p1"], sp["present_gold"]
+    body, art_k = hero_art("santa_frozen_p1")
+    gift, _ = hero_art("present_gold")  # rendered at Santa's scale
     bw, bh = body.get_size()
     gw, gh = gift.get_size()
-    canvas = pygame.Surface((bw + 2 * CARRY[0], bh), pygame.SRCALPHA)
+    reach, lift = round(bw * CARRY[0]), round(bh * CARRY[1])
+    canvas = pygame.Surface((bw + 2 * reach, bh), pygame.SRCALPHA)
     feet = canvas.get_width() // 2
     canvas.blit(body, (feet - bw // 2, 0))
-    canvas.blit(gift, (feet + CARRY[0] - gw // 2, bh + CARRY[1] - gh))
+    canvas.blit(gift, (feet + reach - gw // 2, bh + lift - gh))
+    f = k / art_k
     w, h = canvas.get_size()
-    return pygame.transform.smoothscale(canvas, (round(w * k), round(h * k))), round(feet * k)
+    return pygame.transform.smoothscale(canvas, (round(w * f), round(h * f))), round(feet * f)
 
 
 def lettering(text: str, size: int, color, outline: int) -> pygame.Surface:
