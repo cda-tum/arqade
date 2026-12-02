@@ -198,3 +198,16 @@ def test_the_letter_draws_partway_and_complete_on_cream_paper():
         assert any(surface.get_at((x, y))[:3] == cream for x in range(470, 491, 2)
                    for y in range(260, 281, 2)), seconds
     assert m.letter.complete
+
+
+def test_the_card_names_the_controls_for_the_device_in_use():
+    surface = pygame.Surface((config.INTERNAL_WIDTH, config.INTERNAL_HEIGHT))
+    pads = Renderer(surface, LastDevice("pad"))
+    assert [k for k, _ in pads.card_controls()] == ["STICK", "STICK UP", "A", "START"]
+    keys = Renderer(surface, LastDevice("keyboard"))
+    labels = [k for k, _ in keys.card_controls()]
+    assert "WASD" in labels[0] and "ARROWS" in labels[0]
+    assert "STICK" not in labels[1] and "START" not in labels[3] and "SPACE" in labels[3]
+    m = Match(random.Random(0), Hiscores(None))
+    m.state = TUTORIAL
+    keys.draw(m, [], 0.016)

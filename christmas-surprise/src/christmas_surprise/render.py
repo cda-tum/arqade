@@ -633,16 +633,29 @@ class Renderer:
 
         control = demo.control()
         x0 = 548
-        for i, (key, what) in enumerate(tutorial.CONTROLS):
+        rows = self.card_controls()
+        gap = max(self.text(key, 28, WHITE, 2).get_width() for key, _ in rows) + 20
+        for i, (key, what) in enumerate(rows):
             y = 186 + i * 40
-            lit = (key == "STICK" and control == "right") or (key == "STICK UP" and control == "up")
+            lit = (i == 0 and control == "right") or (i == 1 and control == "up")
             self.write(key, 28, (x0, y), YELLOW if lit else (255, 200, 120), "topleft", 2)
-            self.write(what, 28, (x0 + 120, y), WHITE, "topleft", 2)
+            self.write(what, 28, (x0 + gap, y), WHITE, "topleft", 2)
         self._pad(pygame.Rect(560, 352, 360, 96), control)
 
         prompt = tutorial.KEYBOARD_PROMPT if self.last_device.everyone_on("keyboard") else tutorial.PROMPT
         color = YELLOW if int(match.t * 4) % 2 == 0 else WHITE   # 2 Hz, never off: always readable
         self.write(prompt, 36, (W // 2, H - 22), color, "midbottom", 3)
+
+    def card_controls(self) -> list[tuple[str, str]]:
+        """The HOW TO PLAY card's (button, what it does) rows, named for the devices in use:
+        STICK / A / START on the cabinet's pads, the keys on a keyboard."""
+        ld = self.last_device
+        stick, up = "STICK", "STICK UP"
+        if ld.everyone_on(KEYBOARD):
+            stick = " / ".join(KEYBOARD_STICKS.values())
+            up = " / ".join(ld.label("up", p) for p in KEYBOARD_STICKS)
+        return [(stick, "WALK"), (up, "HIDE"), (ld.shared_label("a"), "TAKE / PUT PRESENT"),
+                (ld.shared_label("start"), "PAUSE")]
 
     def _pad(self, box: pygame.Rect, control: str | None) -> None:
         """The stick and the L X R / Y B A cluster, with A lit (and the stick while it moves)."""
