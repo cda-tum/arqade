@@ -61,6 +61,7 @@ ROMS = [
     "brawl_ket",
     "qarrera",
     "gate_prix",
+    "christmas_surprise",
 ]
 SIZE = 1024
 WIDE = (1024, 512)
