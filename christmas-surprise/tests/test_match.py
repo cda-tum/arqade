@@ -1,0 +1,121 @@
+import random
+
+from christmas_surprise import config
+from christmas_surprise.hiscores import Hiscores
+from christmas_surprise.match import (CLEARED, GAME_OVER, HISCORES, INTRO, NAME_ENTRY, PLAY, TITLE,
+                                      TUTORIAL, FrameInput, Match, PadInput)
+from christmas_surprise.night import OVER
+
+DT = 1 / 60
+
+
+def press(**kw):
+    """One frame of input: start=, a=, b=, nav=(dx, dy), p= player."""
+    p = kw.get("p", "p1")
+    f = FrameInput()
+    f.players = {q: PadInput() for q in ("p1", "p2")}
+    f.nav = {q: (0, 0) for q in ("p1", "p2")}
+    f.confirms = {q: False for q in ("p1", "p2")}
+    f.backs, f.pauses, f.starts = dict(f.confirms), dict(f.confirms), dict(f.confirms)
+    if kw.get("a"):
+        f.confirms[p] = True
+        f.players[p] = PadInput(a=True)
+    if kw.get("start"):
+        f.confirms[p] = f.pauses[p] = f.starts[p] = True
+    if kw.get("b"):
+        f.backs[p] = True
+    if "nav" in kw:
+        f.nav[p] = kw["nav"]
+    f.any_button = bool(kw.get("a") or kw.get("start") or kw.get("b"))
+    return f
+
+
+def idle():
+    return press()
+
+
+def step(m, seconds, f=None):
+    for _ in range(round(seconds / DT)):
+        m.update(DT, f or idle())
+
+
+def started(players=1):
+    m = Match(random.Random(0), Hiscores(None))
+    if players == 2:
+        m.update(DT, press(nav=(1, 0)))
+    m.update(DT, press(start=True))
+    step(m, config.TUTORIAL_LOCK + 0.05)
+    m.update(DT, press(a=True))
+    return m
+
+
+def test_start_from_the_title_shows_the_card_then_the_intro():
+    m = Match(random.Random(0), Hiscores(None))
+    assert m.state == TITLE
+    m.update(DT, press(start=True))
+    assert m.state == TUTORIAL
+    m.update(DT, press(a=True))
+    assert m.state == TUTORIAL, "presses in the first 0.3 s are ignored"
+    step(m, config.TUTORIAL_LOCK)
+    m.update(DT, press(b=True))
+    assert m.state == INTRO and m.number == 1 and m.lives == config.LIVES
+
+
+def test_quit_row_quits_and_start_never_does():
+    m = Match(random.Random(0), Hiscores(None))
+    m.update(DT, press(nav=(0, 1)))
+    m.update(DT, press(nav=(0, 1)))
+    assert m.row == 2
+    m.update(DT, press(start=True))
+    assert not m.quit_requested and m.state == TUTORIAL
+    m = Match(random.Random(0), Hiscores(None))
+    m.row = 2
+    m.update(DT, press(a=True))
+    assert m.quit_requested
+
+
+def test_players_row_sets_two_players():
+    m = started(players=2)
+    step(m, config.INTRO_TIME + DT)
+    assert m.state == PLAY and set(m.night.santas) == {"p1", "p2"}
+
+
+def test_pause_freezes_and_quit_to_title_works():
+    m = started()
+    step(m, config.INTRO_TIME + DT)
+    m.update(DT, press(start=True))
+    assert m.paused
+    t = m.night.time_left
+    step(m, 1.0)
+    assert m.night.time_left == t
+    m.update(DT, press(nav=(0, 1)))
+    m.update(DT, press(a=True))
+    assert m.state == TITLE and not m.paused
+
+
+def test_a_cleared_night_leads_to_the_next():
+    m = started()
+    step(m, config.INTRO_TIME + DT)
+    m.night.sack.clear()
+    step(m, DT)
+    assert m.state == CLEARED
+    step(m, config.CLEARED_TIME + DT)
+    assert m.state == INTRO and m.number == 2
+
+
+def test_game_over_then_initials_then_the_table():
+    m = started()
+    step(m, config.INTRO_TIME + DT)
+    m.night.score = 500
+    m.night.lives = 0
+    m.night.state = OVER
+    step(m, DT)
+    assert m.state == GAME_OVER
+    m.update(DT, press(a=True))
+    assert m.state == GAME_OVER, "the game-over screen ignores buttons at first"
+    step(m, config.GAME_OVER_LOCK)
+    m.update(DT, press(a=True))
+    assert m.state == NAME_ENTRY
+    for _ in range(3):
+        m.update(DT, press(a=True))
+    assert m.state == HISCORES and m.hiscores.entries[0].score == 500
