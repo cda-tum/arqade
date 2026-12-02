@@ -3,3 +3,4 @@ __pycache__/
 
 # web build (tools/build_web.py): staging copies and the release zip
 /build/
+.superpowers/
