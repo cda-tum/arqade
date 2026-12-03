@@ -2,6 +2,7 @@ import pygame
 import pytest
 
 from error_invaders import game, input as input_mod, tutorial
+from error_invaders.hiscores import Hiscores
 from error_invaders.tutorial import MIN_SHOW, Tutorial, demo
 
 DT = 1 / 60
@@ -30,7 +31,7 @@ class FakeInput:
 def title(monkeypatch):
     monkeypatch.setattr(game, "save_hiscores", lambda: None)
     monkeypatch.setattr(game, "mode", "easy")
-    monkeypatch.setattr(game, "hiscores", {"easy": 0, "hard": 0, "rush": 0})
+    monkeypatch.setattr(game, "hiscores", Hiscores(None))
     game.menu.update(step=0, two=False, row=0)
     game.to_menu()
     yield

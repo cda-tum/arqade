@@ -91,6 +91,10 @@ BACK_HOLD_TO_QUIT = 2.0  # seconds holding Select on the title screen
 # Outside the package folder, so a redeploy doesn't wipe it
 # (on Batocera, ~ is /userdata/system).
 HISCORE_FILE = Path.home() / ".superconductor_hiscores.json"
+HISCORE_SLOTS = 10       # places in each chip's 1 PLAYER table
+OVER_LOCK = 1.5          # seconds the game-over screen ignores A / B / Start
+HISCORES_TIME = 8.0      # the table goes back to the title by itself after this
+HISCORES_LOCK = 0.5      # ... and ignores buttons for this long first
 
 FPS = 60
 SHOW_FPS_DEFAULT = False

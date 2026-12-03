@@ -35,6 +35,7 @@ HIGHLIGHTS = [
 
 # The game would otherwise read (and in solo/co-op write) the real records in ~.
 GM.SCORE_FILE = Path("/nonexistent/ion_surfer_scores.json")
+GM.HISCORE_FILE = Path("/nonexistent/ion_surfer_hiscores.json")
 
 EW, R, W = GM.EW, GM.R, GM.W
 CRUISE = 130      # riding height of the ion, where nothing is in the way
@@ -239,6 +240,11 @@ class Bot:
                 pads.stick(0, 0.0, 1.0 if game.menu_sel < 1 else -1.0)
             else:
                 pads.tap(0, "a", 3)
+        elif game.state in ("name", "hiscores"):
+            # Only solo and co-op enter initials, and the bot plays versus,
+            # but should it ever get here: A through the three letters and
+            # past the table (both ignore it until it has let go of A).
+            pads.tap(0, "a", 3)
         elif game.state == "over":
             if game.menu_sel != 1:      # NEW SEED
                 pads.stick(0, 0.0, 1.0 if game.menu_sel < 1 else -1.0)

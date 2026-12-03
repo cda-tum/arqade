@@ -17,5 +17,9 @@
     "Your ion rolls along the curve. Don't let it fall behind the scrolling view.",
     "Grab photons for bonus points. Avoid loss holes, blocks and stray ions.",
     "Start (Space or Enter) pauses the game."
+  ],
+  "scores": [
+    {"mode": "solo", "label": "Solo", "order": "desc", "format": "points", "max": 999999},
+    {"mode": "coop", "label": "Co-op", "order": "desc", "format": "points", "max": 999999}
   ]
 }

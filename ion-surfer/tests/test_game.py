@@ -237,3 +237,197 @@ def test_the_sandbox_has_no_ambience(make_game):
     g = make_game(mode=game_mod.SANDBOX)
     g.ents = [game_mod.Ent(type="laser", x=300, dir=1)]
     assert g.ambient_sources() == []
+
+
+# ------------------------------ high scores ------------------------------
+# A solo or co-op score that makes its table: game over -> initials ->
+# the table -> the title. Versus and practice runs keep the TRAP EMPTY screen.
+
+def stick_up(g, pad=0):
+    frame(g, pygame.event.Event(pygame.JOYAXISMOTION, instance_id=pad, axis=Y_AXIS, value=-1.0))
+    frame(g, pygame.event.Event(pygame.JOYAXISMOTION, instance_id=pad, axis=Y_AXIS, value=0.0))
+
+
+def finish(g, distance=5000):
+    """Ends the run on the next frame with a score of distance / 10."""
+    for ion in g.ions:
+        ion.max_x = ion.start_x + distance
+        ion.alive, ion.lives = False, 0
+    frame(g)
+
+
+def wait(g, seconds):
+    for _ in range(round(seconds * 60) + 1):
+        frame(g)
+
+
+@pytest.fixture
+def posted(monkeypatch):
+    sent = []
+    monkeypatch.setattr(game_mod.web, "post_score", lambda *args: sent.append(args))
+    return sent
+
+
+def enter_initials(g, pad=0):
+    """B, A, C: up on the first letter, A, A, up twice, A."""
+    wait(g, game_mod.NAME_LOCK)
+    stick_up(g, pad)
+    tap(g, A, pad)
+    tap(g, A, pad)
+    stick_up(g, pad)
+    stick_up(g, pad)
+    tap(g, A, pad)
+
+
+def test_a_solo_high_score_takes_initials_then_shows_the_table_then_the_title(make_game, posted):
+    g = make_game(mode=1)
+    finish(g)
+    assert g.state == "name" and g.record
+    enter_initials(g)
+    assert g.state == "hiscores"
+    assert [(e.name, e.score) for e in g.hiscores.entries("solo")] == [("BAC", 500)]
+    assert g.new_rank == 0
+    assert posted == [("ion-surfer", "solo", 500, "BAC")]
+    assert g.best_label("solo") == "500 BAC"
+    tap(g, A)                                   # too early: the table holds a moment
+    assert g.state == "hiscores"
+    wait(g, game_mod.HISCORES_LOCK)
+    tap(g, A)
+    assert g.state == "menu"
+    # saved: a new game reads it back
+    assert make_game(mode=1).hiscores.best("solo").name == "BAC"
+
+
+def test_the_table_goes_back_to_the_title_on_its_own(make_game, posted):
+    g = make_game(mode=1)
+    finish(g)
+    enter_initials(g)
+    wait(g, game_mod.HISCORES_TIME)
+    assert g.state == "menu"
+
+
+@pytest.mark.parametrize("pad", [0, 1])
+def test_coop_enters_one_name_for_the_team_from_either_pad(make_game, posted, pad):
+    g = make_game(mode=3)
+    finish(g, 3000)
+    assert g.state == "name"
+    enter_initials(g, pad)
+    assert [(e.name, e.score) for e in g.hiscores.entries("coop")] == [("BAC", 300)]
+    assert g.hiscores.entries("solo") == []
+    assert posted == [("ion-surfer", "coop", 300, "BAC")]
+
+
+def test_versus_has_no_table(make_game, posted):
+    g = make_game(mode=2)
+    finish(g)
+    assert g.state == "over"
+    assert g.hiscores.entries("solo") == g.hiscores.entries("coop") == []
+    assert posted == []
+
+
+def test_a_typed_in_seed_is_practice(make_game, posted):
+    g = make_game(mode=1)
+    g.start(1, "MYSEED")
+    finish(g)
+    assert g.state == "over" and not g.ranked
+    assert g.hiscores.entries("solo") == [] and posted == []
+
+
+def test_same_seed_is_practice_and_new_seed_counts(make_game, posted):
+    g = make_game(mode=1)
+    finish(g, 0)                                # score 0: no table, the rematch menu
+    assert g.state == "over"
+    tap(g, A)                                   # SAME SEED
+    assert g.state == "play" and not g.ranked
+    finish(g, 0)
+    stick_down(g)
+    tap(g, A)                                   # NEW SEED
+    assert g.state == "play" and g.ranked
+
+
+def test_a_score_below_a_full_table_gets_the_rematch_menu(make_game, posted):
+    g = make_game(mode=1)
+    for i in range(game_mod.HISCORE_SLOTS):
+        g.hiscores.add("solo", "TOP", 1000 + i)
+    finish(g)
+    assert g.state == "over" and not g.record
+    assert posted == []
+
+
+def test_a_lower_high_score_is_not_a_record(make_game, posted):
+    g = make_game(mode=1)
+    g.hiscores.add("solo", "TOP", 9000)
+    finish(g)
+    assert g.state == "name" and not g.record
+    assert g.hiscores.rank_for("solo", 500) == 1
+
+
+def test_buttons_held_from_play_type_nothing_until_let_go(make_game, posted):
+    g = make_game(mode=1)
+    frame(g, down(A))                           # held through the end of the run
+    finish(g)
+    wait(g, 1.0)
+    assert g.state == "name" and g.name_entry.pos == 0 and not g.name_armed
+    frame(g, up(A))
+    frame(g)
+    assert g.name_armed
+    tap(g, A)
+    assert g.name_entry.pos == 1
+
+
+def test_b_steps_back_and_start_does_not_confirm(make_game, posted):
+    g = make_game(mode=1)
+    finish(g)
+    wait(g, game_mod.NAME_LOCK)
+    tap(g, A)
+    tap(g, B)
+    assert g.name_entry.pos == 0 and g.name_entry.name == "AAA"   # B didn't also change a letter
+    tap(g, START)
+    assert g.state == "name" and g.name_entry.pos == 0
+
+
+def test_start_plus_select_quits_from_the_initials(make_game, posted):
+    g = make_game(mode=1)
+    finish(g)
+    assert frame(g, down(START), down(SELECT)) is False
+
+
+def test_leaving_the_initials_early_still_saves_the_score(make_game, posted):
+    """The browser's quit goes to the title (to_menu); the cabinet's quit and
+    idle exit end run(), whose finally calls commit_name."""
+    g = make_game(mode=1)
+    finish(g)
+    wait(g, game_mod.NAME_LOCK)
+    stick_up(g)
+    g.to_menu()
+    assert [(e.name, e.score) for e in g.hiscores.entries("solo")] == [("BAA", 500)]
+    assert posted == [("ion-surfer", "solo", 500, "BAA")]
+    g.commit_name()                             # only once
+    assert len(g.hiscores.entries("solo")) == 1
+
+
+def test_untouched_initials_are_taken_as_they_stand(make_game, posted):
+    g = make_game(mode=1)
+    finish(g)
+    wait(g, game_mod.NAME_LOCK + game_mod.NAME_TIMEOUT - 0.5)
+    assert g.state == "name"
+    wait(g, 0.6)
+    assert g.state == "hiscores"
+    assert g.hiscores.best("solo").name == "AAA"
+
+
+def test_the_high_score_screens_draw(make_game, posted):
+    g = make_game(mode=3)
+    finish(g)
+    g.draw()
+    enter_initials(g)
+    g.draw()
+    g.state = "over"
+    g.draw()
+
+
+def test_the_old_record_shows_until_it_is_beaten(make_game, tmp_path):
+    (tmp_path / "scores.json").write_text('{"solo": 777, "coop": 55}')
+    g = make_game(mode=1)
+    assert g.best_label("solo") == "777 ???"
+    assert g.best_label("coop") == "55 ???"

@@ -124,8 +124,36 @@ the keys or the pad buttons, whichever each player last used.
   xbox` reads an Xbox-style pad on a PC instead, and browser gamepads use the browser's
   standard layout.
 
-High scores (one per mode, BOSS RUSH included) are saved to `~/.error_invaders_hiscores.json`. On Batocera
-that is `/userdata/system/`, so a redeploy doesn't reset them.
+### High scores
+
+Each mode (EASY, HARD, BOSS RUSH) keeps its **best score**, from any game, co-op
+included: the HUD's HI line and the title show it, and the game-over screen says NEW
+HIGH SCORE! when a game beats it. Each mode also has a **top-10 table of 1-player
+games** with three initials (two players share one score, so co-op games aren't
+comparable and stay out of the tables). A game with a skipped boss (Ctrl+N) counts for
+neither.
+
+- **1 player:** game over, then (fire, Start or Select) the initials if the score made
+  the mode's table, then the table with the new entry blinking, then the title. A score
+  that missed the table goes straight to the table. The table goes on with fire, Start
+  or B, or by itself after 10 s.
+- **Initials:** the stick changes the letter (up is the next one, held it runs through
+  them) and moves between the three, **A** (or Start) goes on to the next and finishes
+  on the last, **B** steps back. Presses in the screen's first 0.5 s are ignored, so
+  mashing fire through the game over doesn't enter AAA. Start + Select still quits, and
+  the idle exit still runs; leaving mid-entry keeps the score under the letters picked
+  so far.
+- **Co-op:** game over, then the title, as before.
+- **In the browser** each new table entry goes to the page as well
+  (`web.post_score("error-invaders", mode, score, initials)`, mode `easy`, `hard` or
+  `rush`), for the website's tables declared under `"scores"` in `game.json`.
+
+Everything is saved to `~/.error_invaders_hiscores.json` (on Batocera
+`/userdata/system/`, so a redeploy doesn't reset it). It is the old best-score file,
+extended: the top-level `{"easy": ..., "hard": ..., "rush": ...}` numbers are still the
+bests, and the tables sit beside them under `"tables"`. An old file keeps its bests and
+starts with empty tables (its scores have no names and may be co-op ones). The code is
+`src/error_invaders/hiscores.py`; the screens are in `game.py`.
 
 ## Deploy to the cabinet
 
@@ -149,7 +177,9 @@ uv run pytest
 
 The tests cover the title menu's flow (title, mode, HOW TO PLAY, play; QUIT; what
 dismisses the card and that the dismissing press is swallowed), the card's demo script,
-the pause menu, the pure input-decision functions, the config (every key name exists
+the pause menu, the high scores (`test_hiscores.py`: the tables, the best, the
+old file, the initials; `test_scores_flow.py`: 1-player game over -> initials -> table ->
+title, co-op and skipped-boss games, leaving mid-entry), the pure input-decision functions, the config (every key name exists
 and fire/swap/start/select don't collide), the Pauli table used in HARD mode,
 `display.py`'s scaling math, and the bosses' pure logic: which wave gets which boss,
 the shared color rules, that every Syndrome error is uniquely decodable, and that

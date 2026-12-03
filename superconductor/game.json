@@ -18,5 +18,11 @@
     "Two qubits that meet crash: both gates are lost.",
     "A (or R) picks the next pair, L the previous one, B the other end, X undoes a step.",
     "Start (Space or Enter) pauses the game."
+  ],
+  "scores": [
+    {"mode": "single-square", "label": "Square", "order": "desc", "format": "points", "max": 999999},
+    {"mode": "single-brick", "label": "Brick", "order": "desc", "format": "points", "max": 999999},
+    {"mode": "single-bottleneck", "label": "Bottleneck", "order": "desc", "format": "points", "max": 999999},
+    {"mode": "single-distributed", "label": "Distributed", "order": "desc", "format": "points", "max": 999999}
   ]
 }

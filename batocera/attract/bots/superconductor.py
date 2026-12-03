@@ -397,6 +397,13 @@ class Bot:
         elif game.state == "over":
             if game.state_t > 1.6:
                 self.pads.tap(0, "a", 2)
+        elif game.state in ("initials", "hiscores"):
+            # a 1 PLAYER score that made the table (the reel plays co-op and
+            # versus, so only if ROUNDS changes): Start takes the initials as
+            # they are, then A leaves the table
+            if game.state_t > 0.6:
+                self.pads.tap(0, "start" if game.state == "initials" else "a", 2)
+                self.next_menu = t + 0.15
         elif game.state == "title":
             self.leaving = False
             mode, chip = ROUNDS[min(self.round, len(ROUNDS) - 1)][:2]

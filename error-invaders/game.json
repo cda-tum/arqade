@@ -18,5 +18,10 @@
     "A Y error is X times Z: hit it with red and then blue, or with purple directly.",
     "Don't let the errors reach the logical error threshold.",
     "Start (Space or Enter) pauses the game."
+  ],
+  "scores": [
+    {"mode": "easy", "label": "Easy", "order": "desc", "format": "points", "max": 9999999},
+    {"mode": "hard", "label": "Hard", "order": "desc", "format": "points", "max": 9999999},
+    {"mode": "rush", "label": "Boss Rush", "order": "desc", "format": "points", "max": 9999999}
   ]
 }

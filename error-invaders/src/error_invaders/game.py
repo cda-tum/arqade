@@ -5,7 +5,7 @@ Munich Quantum Software Forum arcade edition (pygame 2.5)
 Game state, rules, sprites and drawing. CLI / entry point: main.py; input
 mapping and tunables: config.py.
 """
-import asyncio, json, math, random
+import asyncio, math, random
 from array import array
 from pathlib import Path
 
@@ -26,6 +26,7 @@ from error_invaders.config import (
 )
 from error_invaders import bosses
 from error_invaders.display import make_display, present
+from error_invaders.hiscores import LETTERS, SLOTS, Hiscores, NameEntry
 from error_invaders.input import Input
 from error_invaders.pause import ITEMS as PAUSE_ITEMS, PauseMenu
 from error_invaders import tutorial
@@ -198,16 +199,16 @@ def pump_sfx():
             _sfx_queue.remove(item); play(item[1])
 
 # ---------------- Hiscores ----------------
-hiscores = {"easy": 0, "hard": 0, "rush": 0}
+# Each mode's best score (any game, co-op too) and its top-10 table of
+# 1-player games with initials: see hiscores.py. In memory until run()
+# loads the file (the attract capture never does).
+hiscores = Hiscores(None)
 MODES = ["easy", "hard", "rush"]   # rush: every wave a boss, EASY color rules
 def load_hiscores():
-    try:
-        with open(HISCORE_FILE) as f: hiscores.update(json.load(f))
-    except Exception: pass
+    global hiscores
+    hiscores = Hiscores(HISCORE_FILE)
 def save_hiscores():
-    try:
-        with open(HISCORE_FILE, "w") as f: json.dump(hiscores, f)
-    except Exception: pass
+    hiscores.save()
 
 # =====================================================================
 # Sprites (pre-rendered)
@@ -324,12 +325,15 @@ def dashed_rect(S, col, r, dash=10, gap=6, width=3):
 # =====================================================================
 # Game state
 # =====================================================================
-state = "title"          # title | tutorial | play | paused | over | inputtest
+state = "title"          # title | tutorial | play | paused | over | initials | scores | inputtest
 mode = "easy"            # easy | hard | rush
 menu = {"step": 0, "two": False, "row": 0}   # step 0: players (row), step 1: mode
 TITLE_ROWS = ("1 PLAYER", "2 PLAYERS", "QUIT")
 title_t = over_t = 0.0
 g = None
+entry = None             # the initials being entered (a NameEntry)
+new_rank = None          # where the last 1-player game landed in its table (0 = top)
+initials_t = scores_t = 0.0
 pause_menu = PauseMenu()
 how_to = Tutorial()      # the HOW TO PLAY card before every match
 
@@ -350,7 +354,7 @@ def new_game(two):
             players=[make_player("p1", "tri", W/2 - 120), make_player("p2", "patch", W/2 + 120)] if two
                     else [make_player("p1", "tri", W/2)],
             pb=[], eb=[], caps=[], parts=[], pops=[], ufo=None, ufoT=rand(12, 20),
-            lattice=None, merged=None, shake=0.0, chainId=1, waveT=0.0, overDelay=0.0, reason="", newHi=False,
+            lattice=None, merged=None, shake=0.0, chainId=1, waveT=0.0, overDelay=0.0, reason="", newHi=False, ranked=False,
             F=None, efT=1.5, boss=None, minions=[], skipped=False)
     next_wave()
     state = "play"
@@ -736,9 +740,17 @@ def update(dt):
         if g.overDelay <= 0:
             state = "over"; over_t = 0.0
             arp(["nl784", "nl659", "nl523", "nl392"], 0.14)
-            if g.score > hiscores.get(g.mode, 0) and not g.skipped:   # a skipped boss doesn't count
-                hiscores[g.mode] = g.score; g.newHi = True; save_hiscores()
-                arp(["n523", "n659", "n784", "n1047", "n1319"], 0.08, 0.8)
+            game_over_scores()
+
+def game_over_scores():
+    """A game just ended: a new best (any game) is saved at once; a 1-player
+    score that makes its mode's table gets initials after the game-over
+    screen. A game with a skipped boss counts for neither."""
+    if g.skipped: return
+    if hiscores.record_best(g.mode, g.score):
+        g.newHi = True; save_hiscores()
+        arp(["n523", "n659", "n784", "n1047", "n1319"], 0.08, 0.8)
+    g.ranked = not g.two and hiscores.qualifies(g.mode, g.score)
 
 # =====================================================================
 # Drawing
@@ -784,7 +796,7 @@ def draw_merged(S, m):
 
 def draw_hud(S):
     text(S, "SCORE %06d" % g.score, 12, WHITE, 16, 14, "left", "top")
-    hi = max(hiscores.get(g.mode, 0), g.score)
+    hi = max(hiscores.best.get(g.mode, 0), g.score)
     text(S, "HI %06d%s" % (hi, {"hard": " · HARD", "rush": " · RUSH"}.get(g.mode, "")), 12, WHITE, W/2, 14, "center", "top")
     text(S, ("BOSS %d" if g.mode == "rush" else "WAVE %d") % g.wave, 12, WHITE, W - 16, 14, "right", "top")
     text(S, "LIVES", 8, (153, 170, 170), 16, 36, "left", "top")
@@ -959,7 +971,7 @@ def draw_title(S):
         lines = title_hints(menu["step"])
         for i, line in enumerate(lines):
             text(S, line, 8, (119, 119, 119), W/2, 664 + (i - (len(lines) - 1) / 2) * 16)
-    text(S, "HI %06d (%s)   ·   MUNICH QUANTUM SOFTWARE FORUM" % (hiscores.get(mode, 0), mode.upper()),
+    text(S, "HI %06d (%s)   ·   MUNICH QUANTUM SOFTWARE FORUM" % (hiscores.best.get(mode, 0), mode.upper()),
          8, (85, 85, 102), W/2, 700)
 
 KEYBOARD_STICKS = {"p1": "WASD", "p2": "ARROWS"}   # the keys that stand in for each player's stick
@@ -1173,7 +1185,81 @@ def draw_over(S):
     text(S, "SCORE %d" % g.score, 16, WHITE, W/2, 360)
     text(S, "WAVE %d" % g.wave, 16, WHITE, W/2, 392)
     if g.newHi: text(S, "NEW HIGH SCORE!", 16, SPECIAL["bomb"], W/2, 435)
+    elif g.ranked: text(S, "TOP %d SCORE!" % SLOTS, 16, SPECIAL["bomb"], W/2, 435)
     if over_t > 1.5 and int(over_t * 2.5) % 2: text(S, "PRESS FIRE", 12, WHITE, W/2, 500)
+
+MODE_LABEL = {"easy": "EASY", "hard": "HARD", "rush": "BOSS RUSH"}
+MODE_COL = {"easy": SPECIAL["bias"], "hard": COL["X"], "rush": YELLOW}
+SLOT_DX = 112   # between the three initials
+
+def entry_hint():
+    """The initials screen's hint line, for whoever pressed something last."""
+    p = inp.devices.latest
+    if inp.devices[p] == PAD:
+        return "STICK: LETTER  ·  A: NEXT  ·  B: BACK"
+    return key_hint((("stick", "LETTER"), ("a", "NEXT"), ("b", "BACK")), p)
+
+def draw_initials(S):
+    """Initials for a 1-player score that made its mode's table, P1's ship
+    under the letter being picked."""
+    S.fill(BG)
+    t = now()
+    for i, c in enumerate("XYZXZYX"):
+        draw_enemy(S, W/2 - 180 + i * 60, 52 + math.sin(t * 2 + i) * 5, c, int(t * 2) % 2)
+    glow(S, W/2, 150, 180, SPECIAL["bomb"], 0.3)
+    text(S, "NEW HIGH SCORE!" if g.newHi else "TOP %d SCORE!" % SLOTS, 32, SPECIAL["bomb"], W/2, 150)
+    text(S, MODE_LABEL[g.mode], 12, MODE_COL[g.mode], W/2, 200)
+    text(S, "SCORE %06d   %s %d" % (g.score, "BOSS" if g.mode == "rush" else "WAVE", g.wave), 12, WHITE, W/2, 228)
+    text(S, "ENTER YOUR INITIALS", 12, GREY, W/2, 296)
+    blink = int(t * 3) % 2
+    for i, k in enumerate(entry.letters):
+        x, y = W/2 + (i - 1) * SLOT_DX, 380
+        cur = i == entry.pos
+        col = COL["Z"] if cur else (WHITE if i < entry.pos else DIM)
+        if cur:
+            glow(S, x, y, 60, COL["Z"], 0.35)
+            dashed_rect(S, COL["Z"] if blink else fade(COL["Z"], 0.5), (x - 40, y - 42, 80, 84), 8, 6, 3)
+            for d in (-1, 1):   # up/down arrows: the stick changes the letter
+                ty = y + d * 58
+                pygame.draw.polygon(S, COL["Z"], [(x - 10, ty - d * 6), (x + 10, ty - d * 6), (x, ty + d * 6)])
+        text(S, LETTERS[k], 48, col, x, y + 2)
+    sx = W/2 + (entry.pos - 1) * SLOT_DX
+    blit_center(S, triangle_sprite("Z"), sx, 520 + math.sin(t * 4) * 3)
+    text(S, "P1", 8, WHITE, sx, 554)
+    text(S, entry_hint(), 8, (119, 119, 119), W/2, 640)
+
+def draw_scores(S):
+    """The mode's top-10 table, the new entry blinking."""
+    S.fill(BG)
+    t = scores_t
+    for i, c in enumerate("XYZXZYX"):
+        draw_enemy(S, W/2 - 180 + i * 60, 52 + math.sin(t * 2 + i) * 5, c, int(t * 2) % 2)
+    glow(S, W/2, 126, 170, MODE_COL[g.mode], 0.25)
+    text(S, "HIGH SCORES", 32, WHITE, W/2, 120)
+    text(S, MODE_LABEL[g.mode] + "  ·  1 PLAYER", 12, MODE_COL[g.mode], W/2, 164)
+    table = hiscores.tables[g.mode]
+    unit = "BOSS" if g.mode == "rush" else "WAVE"
+    blink = int(t * 3) % 2
+    for i in range(SLOTS):
+        y = 220 + i * 36
+        if i < len(table):
+            e = table[i]
+            new = i == new_rank
+            col = YELLOW if new else (MODE_COL[g.mode] if i == 0 else WHITE)
+            if new and not blink: col = fade(YELLOW, 0.45)
+            if new:
+                text(S, ">", 16, YELLOW, W/2 - 300, y); text(S, "<", 16, YELLOW, W/2 + 300, y)
+            text(S, "%2d" % (i + 1), 16, GREY, W/2 - 250, y, "left")
+            text(S, e.name, 16, col, W/2 - 170, y, "left")
+            text(S, "%06d" % e.score, 16, col, W/2 + 40, y, "right")
+            text(S, "%s %d" % (unit, e.wave), 12, col if new else GREY, W/2 + 250, y, "right")
+        else:
+            text(S, "%2d" % (i + 1), 16, DIM, W/2 - 250, y, "left")
+            text(S, "---", 16, DIM, W/2 - 170, y, "left")
+    if new_rank is None:
+        text(S, "YOUR SCORE %06d" % g.score, 12, WHITE, W/2, 600)
+    if scores_t > SCORES_LOCK and int(scores_t * 2.5) % 2:
+        text(S, "PRESS FIRE", 12, WHITE, W/2, 650)
 
 def draw_pause(S):
     """The pause menu, centred over the frozen game."""
@@ -1288,6 +1374,81 @@ def step_paused():
     elif act == "title": to_menu(); play("menu_back")   # no score recorded
     elif act == "move": play("menu_move")
 
+# ---------------- Game over -> initials -> high scores -> title ----------------
+INITIALS_LOCK = 0.5    # s: presses ignored as the initials screen opens (mashed fire)
+SCORES_LOCK = 0.6      # s: before a press leaves the table
+SCORES_TIME = 10.0     # s: then it goes back to the title by itself
+REPEAT_DELAY, REPEAT_RATE = 0.35, 0.09   # a held stick runs through the letters
+_repeat = {"d": 0, "t": 0.0}
+
+def step_over(dt):
+    """The game-over screen: after a moment, fire or Start goes on (Select at
+    once). A co-op game goes back to the title as it always did; a 1-player
+    game shows its mode's table, with initials first if it made it."""
+    global over_t
+    over_t += dt
+    if inp.back or (over_t > 1.5 and (inp.any_hit("fire") or inp.confirm)):
+        if g.two or g.skipped: to_menu()
+        elif g.ranked: open_initials()
+        else: open_scores(None)
+
+def open_initials():
+    global state, entry, initials_t
+    state = "initials"; entry = NameEntry(); initials_t = 0.0
+    _repeat.update(d=0, t=0.0)
+    play("menu_ok")
+
+def stick_dy(dt):
+    """Up/down on either stick for the letters: once per push, then repeating
+    while held."""
+    d = inp.any_hit("down") - inp.any_hit("up")
+    if d:
+        _repeat.update(d=d, t=REPEAT_DELAY); return d
+    held = any(inp.down(p, "down") for p in ("p1", "p2")) - any(inp.down(p, "up") for p in ("p1", "p2"))
+    if not held or held != _repeat["d"]:
+        _repeat.update(d=held, t=REPEAT_DELAY); return 0
+    _repeat["t"] -= dt
+    if _repeat["t"] <= 0:
+        _repeat["t"] += REPEAT_RATE; return held
+    return 0
+
+def step_initials(dt):
+    """One frame of the initials: the stick picks letters, A (or Start) goes
+    on to the next and finishes on the last, B steps back."""
+    global initials_t
+    initials_t += dt
+    dy = stick_dy(dt)
+    if initials_t < INITIALS_LOCK: return
+    act = entry.update(inp.any_hit("right") - inp.any_hit("left"), dy,
+                       inp.any_hit("fire") or inp.confirm, inp.any_hit("swap") or inp.back)
+    if act == "done":
+        commit_initials(); open_scores(new_rank); play("menu_ok")
+    elif act in ("letter", "move"): play("menu_move")
+    elif act == "confirm": play("menu_ok")
+    elif act == "back": play("menu_back")
+
+def commit_initials():
+    """Put the entry in its table, save, and tell the page (in a browser).
+    Also when the game is left mid-entry: the score was earned."""
+    global entry, new_rank
+    if entry is None: return
+    name, entry = entry.name, None
+    rank = hiscores.add(g.mode, name, g.score, g.wave)
+    new_rank = rank if rank >= 0 else None
+    save_hiscores()
+    if rank >= 0: web.post_score(GAME_ID, g.mode, g.score, name)
+
+def open_scores(rank):
+    global state, new_rank, scores_t
+    state = "scores"; new_rank = rank; scores_t = 0.0
+
+def step_scores(dt):
+    global scores_t
+    scores_t += dt
+    if scores_t > SCORES_TIME or (scores_t > SCORES_LOCK and (inp.any_hit("fire") or inp.any_hit("swap")
+                                                              or inp.confirm or inp.back)):
+        to_menu(); play("menu_back")
+
 # Same as the folder name in the web build and the "id" in game.json.
 GAME_ID = "error-invaders"
 _playing = False   # a game is on (for the page's game-start / game-end events)
@@ -1304,6 +1465,8 @@ async def _leave():
     nothing to hand back to, so instead the game tells the page (which may
     take the player back to its game list) and returns to its title -- once
     the quit buttons are let go, or the title would quit again at once."""
+    if state == "initials":   # leaving mid-entry still keeps the score
+        commit_initials()
     if not runtime.is_browser():
         return True
     if state in ("play", "paused"):   # the game ends before the player leaves
@@ -1318,11 +1481,20 @@ async def _leave():
     return False
 
 async def run(*, fullscreen=False, window_size="960x720", show_fps=False, input_test=False, pad_layout=None):
-    global state, mode, title_t, over_t
+    global state
     setup(fullscreen, window_size, pad_layout)
     load_hiscores()
     build_sounds()
     if input_test: state = "inputtest"
+    try:
+        await _loop(show_fps)
+    finally:
+        # The idle exit raises SystemExit out of pygame.event.get, wherever
+        # the game is: initials left half-entered still keep the score.
+        if state == "initials": commit_initials()
+
+async def _loop(show_fps):
+    global state, mode, title_t, over_t
     frozen = None   # the game frame shown behind the pause menu
     running = True
     while running:
@@ -1368,9 +1540,16 @@ async def run(*, fullscreen=False, window_size="960x720", show_fps=False, input_
                 screen.fill(BG); screen.blit(canvas, (ox, oy))
                 draw_hud(screen)
         elif state == "over":
-            over_t += dt
             draw_over(canvas); screen.blit(canvas, (0, 0))
-            if inp.back or (over_t > 1.5 and (inp.any_hit("fire") or inp.confirm)): to_menu()
+            step_over(dt)
+        elif state == "initials":
+            step_initials(dt)
+            (draw_initials if state == "initials" else draw_scores)(canvas)
+            screen.blit(canvas, (0, 0))
+        elif state == "scores":
+            step_scores(dt)
+            (draw_scores if state == "scores" else draw_title)(canvas)
+            screen.blit(canvas, (0, 0))
         elif state == "inputtest":
             draw_input_test(canvas); screen.blit(canvas, (0, 0))
             if pygame.K_ESCAPE in inp.ev_keys or inp.back_held > BACK_HOLD_TO_QUIT:

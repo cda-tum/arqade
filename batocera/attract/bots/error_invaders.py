@@ -228,6 +228,12 @@ class Bot:
             pads.tap(0, "x", 3)          # HOW TO PLAY: any button; X does nothing in play
         elif G.state == "over" and G.over_t > 1.6:
             pads.tap(0, "a", 3)
+        # Co-op games skip these two, but never get stuck on them: A takes
+        # the initials through AAA, then leaves the table.
+        elif G.state == "initials" and G.initials_t > G.INITIALS_LOCK:
+            pads.tap(0, "a", 3)
+        elif G.state == "scores" and G.scores_t > G.SCORES_LOCK:
+            pads.tap(0, "a", 3)
 
     # ------------------------------------------------------------ one ship
     @staticmethod

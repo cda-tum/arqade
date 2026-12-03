@@ -2,6 +2,7 @@ import pytest
 
 from error_invaders import game
 from error_invaders.game import Obj
+from error_invaders.hiscores import Hiscores
 from error_invaders.pause import ITEMS, PauseMenu
 
 
@@ -24,7 +25,7 @@ class FakeInput:
 def playing(monkeypatch):
     monkeypatch.setattr(game, "save_hiscores", lambda: None)
     monkeypatch.setattr(game, "mode", "easy")
-    monkeypatch.setattr(game, "hiscores", {"easy": 0, "hard": 0, "rush": 0})
+    monkeypatch.setattr(game, "hiscores", Hiscores(None))
     game.new_game(False)
     game.g.pb.append(Obj(x=400.0, y=400.0, vx=0, vy=-640, kind="n", col="X", owner="p1"))
     yield game.g
@@ -92,7 +93,7 @@ def test_a_on_quit_to_title_goes_to_the_title_without_a_score(playing):
     assert game.pause_menu.item == "QUIT TO TITLE"
     frame(hits={"fire"})
     assert game.state == "title"
-    assert game.hiscores["easy"] == 0
+    assert game.hiscores.best["easy"] == 0 and game.hiscores.tables["easy"] == []
 
 
 def test_every_pause_opens_on_resume(playing):

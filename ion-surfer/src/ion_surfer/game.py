@@ -8,7 +8,6 @@ config.py / input.py.
 """
 import asyncio
 import functools
-import json
 import math
 import random
 from pathlib import Path
@@ -18,8 +17,20 @@ from arqade_common import runtime, web
 from arqade_common.input import KEYBOARD, PAD
 
 from ion_surfer import sound
-from ion_surfer.config import FPS, INTERNAL_HEIGHT, INTERNAL_WIDTH, SCORE_FILE
+from ion_surfer.config import (
+    FPS,
+    HISCORE_FILE,
+    HISCORE_SLOTS,
+    HISCORES_LOCK,
+    HISCORES_TIME,
+    INTERNAL_HEIGHT,
+    INTERNAL_WIDTH,
+    NAME_LOCK,
+    NAME_TIMEOUT,
+    SCORE_FILE,
+)
 from ion_surfer.display import make_display, present
+from ion_surfer.hiscores import Hiscores, NameEntry
 from ion_surfer.input import Controls, keyboard_enabled
 from ion_surfer.sandbox import SANDBOX_RATE, Sandbox, start_voltages
 from ion_surfer.sound import Sounds
@@ -259,12 +270,16 @@ class Game:
         self.dim.fill((4, 7, 18))
         self.dim.set_alpha(190)
 
-        self.best = {}
-        try:
-            with open(SCORE_FILE) as fh:
-                self.best = json.load(fh)
-        except Exception:
-            self.best = {}
+        # Read through the module's globals at construction, so tests and the
+        # attract capture can point them elsewhere.
+        self.hiscores = Hiscores(HISCORE_FILE, legacy=SCORE_FILE)
+        self.record = False       # this run topped its table
+        self.ranked = False       # this run may go into a table (see start())
+        self.name_entry = None    # the initials being entered (state "name")
+        self.new_rank = -1        # the row just entered, lit in the table
+        self.state_t = 0.0        # seconds in the "name" / "hiscores" screen
+        self.name_armed = False   # see update_name()
+        self.name_idle = 0.0
 
         self.seed_chars = [" "] * SEED_LEN
         self.seed_edit = False
@@ -304,7 +319,11 @@ class Game:
         self.ions[0].y = self.potential(c, 450) + R + 20
 
     def start(self, mode, seed=None):
+        """seed=None: a fresh random level, and only such a run can enter the
+        high-score tables. A typed-in SEED, SAME SEED and RESTART replay a
+        level the players already know: practice."""
         self.mode = mode
+        self.ranked = seed is None and mode in (1, 3)
         self.new_world(seed or random_seed())
         if mode == 1:
             c = Curve(BLUE)
@@ -656,25 +675,76 @@ class Game:
     def score(self, ion):
         return int((ion.max_x - ion.start_x) / 10 + ion.bonus)
 
+    def table_mode(self):
+        """The high-score table this mode plays for, or None (versus, sandbox)."""
+        return {1: "solo", 3: "coop"}.get(self.mode)
+
     def game_over(self):
+        """Versus, practice runs and scores that don't make the table: the
+        TRAP EMPTY screen with its rematch menu. A score that makes its
+        table: initials, then the table, then the title."""
         self.state = "over"
         self.menu_sel = 0
         self.record = False
+        self.new_rank = -1
         if self.mode == 2:
             a, b = (self.score(i) for i in self.ions)
             self.sounds.play("over" if a == b else "win")
+            return
+        key = self.table_mode()
+        sc = self.score(self.ions[0])
+        if self.ranked and self.hiscores.qualifies(key, sc):
+            best = self.hiscores.best(key)
+            self.record = best is None or sc > best.score
+            self.name_entry = NameEntry()
+            self.state = "name"
+            self.state_t = self.name_idle = 0.0
+            self.name_armed = False
+        self.sounds.play("win" if self.record else "over")
+
+    def commit_name(self):
+        """Puts the initials being entered into the table, as they stand, and
+        tells the page. Also called when the entry is left some other way
+        (quit, the idle exit), so a high score is never lost."""
+        ne, self.name_entry = self.name_entry, None
+        if ne is None:
+            return
+        key, sc = self.table_mode(), self.score(self.ions[0])
+        self.new_rank = self.hiscores.add(key, ne.name, sc)
+        if self.new_rank >= 0:
+            web.post_score(GAME_ID, key, sc, ne.name)
+
+    def update_name(self, dt):
+        """Initials: the stick (up/down the letter, left/right the slot), A
+        next / done, B back, from either pad -- in co-op the team enters one
+        name. Nothing counts until NAME_LOCK has passed and every button and
+        the stick have been let go once, so the inputs of the last moments of
+        play don't type letters."""
+        c = self.controls
+        self.state_t += dt
+        if not self.name_armed:
+            if self.state_t >= NAME_LOCK and not any(
+                    p.held(a) for p in c.pads for a in ("up", "down", "left", "right", "confirm", "back")):
+                self.name_armed = True
+            return
+        # A also counts as "right", and B as "down" (the face buttons double
+        # as a d-pad), so confirm and back go first.
+        if c.any_pressed("confirm"):
+            moved = self.name_entry.update(0, 0, True, False)
+        elif c.any_pressed("back"):
+            moved = self.name_entry.update(0, 0, False, True)
         else:
-            key = "solo" if self.mode == 1 else "coop"
-            sc = self.score(self.ions[0])
-            if sc > self.best.get(key, 0):
-                self.best[key] = sc
-                self.record = True
-                try:
-                    with open(SCORE_FILE, "w") as fh:
-                        json.dump(self.best, fh)
-                except Exception:
-                    pass
-            self.sounds.play("win" if self.record else "over")
+            dx = c.any_pressed("right") - c.any_pressed("left")
+            dy = c.any_pressed("down") - c.any_pressed("up")
+            moved = self.name_entry.update(dx, dy, False, False)
+        self.name_idle = 0.0 if moved else self.name_idle + dt
+        if self.name_entry.done or self.name_idle >= NAME_TIMEOUT:
+            self.sounds.play("confirm")
+            self.commit_name()
+            self.state = "hiscores"
+            self.state_t = 0.0
+        elif moved:
+            self.sounds.play("move")
 
     # ---------- per-frame update / menus ----------
     def seed_string(self):
@@ -846,6 +916,18 @@ class Game:
                     self.to_menu()
                     self.sounds.play("back")
 
+        elif self.state == "name":
+            self.update_name(dt)
+
+        elif self.state == "hiscores":
+            # A, B or Start once it has been up a moment, or on its own
+            # after a while: back to the title.
+            self.state_t += dt
+            if self.state_t >= HISCORES_TIME or (
+                    self.state_t >= HISCORES_LOCK and (self.confirm() or self.back())):
+                self.to_menu()
+                self.sounds.play("back")
+
         elif self.state == "over":
             if self.back():
                 self.to_menu()
@@ -911,6 +993,7 @@ class Game:
                     self.running = False
 
     def to_menu(self):
+        self.commit_name()  # left in the middle of the initials (quit in the browser)
         self.state = "menu"
         self.menu_sel = 0
         self.sandbox = None
@@ -1149,7 +1232,8 @@ class Game:
             if self.mode == 3:
                 text(s, "CO-OP", self.f_small, (185, 166, 230), (x + 72, 60), "midleft")
         text(s, f"{int(self.cam_x / 100)} µm transported", self.f_small, TEXT_DIM, (W / 2, 26))
-        text(s, f"SEED {self.current_seed}", self.f_tiny, (110, 120, 160), (W / 2, 46))
+        practice = "   PRACTICE" if self.mode in (1, 3) and not self.ranked else ""
+        text(s, f"SEED {self.current_seed}{practice}", self.f_tiny, (110, 120, 160), (W / 2, 46))
 
     def draw_items(self, items, y0, labels=None, spacing=42):
         s = self.screen
@@ -1208,8 +1292,14 @@ class Game:
         y0, step = (494, 20) if self.seed_edit else (486, 22)  # clear of the seed hint, above the records
         for i, ln in enumerate(lines):
             text(s, ln, self.f_small, TEXT_DIM, (W / 2, y0 + i * step))
-        rec = f"Records  Solo {self.best.get('solo', 0)}   Co-op {self.best.get('coop', 0)}"
+        rec = f"Records  Solo {self.best_label('solo')}   Co-op {self.best_label('coop')}"
         text(s, rec, self.f_tiny, (110, 120, 160), (W / 2, 560))
+
+    def best_label(self, key):
+        """A table's top score and who set it, for the record lines: "1234 ABC"
+        ("0" for an empty table)."""
+        best = self.hiscores.best(key)
+        return f"{best.score} {best.name}" if best else "0"
 
     def draw_pause(self):
         s = self.screen
@@ -1232,14 +1322,82 @@ class Game:
             text(s, win, self.f_item, (255, 255, 255), (W / 2, 220))
             text(s, f"Red {a}   Blue {b}", self.f_small, (195, 203, 232), (W / 2, 252))
         else:
-            key = "solo" if self.mode == 1 else "coop"
             sc = self.score(self.ions[0])
             lab = "TEAM SCORE" if self.mode == 3 else "SCORE"
-            text(s, f"{lab} {sc}" + ("   NEW RECORD" if self.record else ""), self.f_item,
-                 (255, 255, 255), (W / 2, 220))
-            text(s, f"Record {self.best.get(key, 0)}", self.f_small, (195, 203, 232), (W / 2, 252))
+            text(s, f"{lab} {sc}", self.f_item, (255, 255, 255), (W / 2, 220))
+            rec = f"Record {self.best_label(self.table_mode())}"
+            if not self.ranked:
+                rec += "   PRACTICE (known seed): not ranked"
+            text(s, rec, self.f_small, (195, 203, 232), (W / 2, 252))
         text(s, f"SEED {self.current_seed}", self.f_item, (230, 235, 255), (W / 2, 296))
         self.draw_items(self.OVER_ITEMS, 370)
+
+    def draw_name(self):
+        """Initials, in the game's own parts: each letter stands on an
+        electrode plate, and the slot being edited has the in-game cursor's
+        frame and arrow around it."""
+        s = self.screen
+        s.blit(self.dim, (0, 0))
+        ne = self.name_entry
+        ion = self.ions[0]
+        key = self.table_mode()
+        sc = self.score(ion)
+        text(s, "TRAP EMPTY", self.f_title, GOLD, (W / 2, 110))
+        lab = "TEAM SCORE" if self.mode == 3 else "SCORE"
+        text(s, f"{lab} {sc}", self.f_item, (255, 255, 255), (W / 2, 176))
+        rank = self.hiscores.rank_for(key, sc)
+        head = "NEW RECORD!" if self.record else f"HIGH SCORE  #{rank + 1}"
+        text(s, head, self.f_big, ion.color, (W / 2, 214))
+        who = "ENTER YOUR TEAM'S INITIALS" if self.mode == 3 else "ENTER YOUR INITIALS"
+        text(s, who, self.f_small, (195, 203, 232), (W / 2, 250))
+        pw, ph = self.plate_gold.get_size()
+        cursor = BLUE if self.mode == 1 else ion.color
+        blink = int(self.state_t * 3) % 2 == 0
+        for i, ch in enumerate(ne.name):
+            cx = W / 2 + (i - 1) * 120
+            sel = i == ne.pos and self.name_armed
+            px, py = cx - pw / 2, 390
+            s.blit(self.plate_lit if sel else self.plate_gold, (px, py))
+            text(s, ch, self.f_title, GOLD if sel else (255, 255, 255), (cx, 340))
+            if sel:
+                pygame.draw.rect(s, cursor, (px - 3, py - 3, pw + 6, ph + 6), 3)
+                pygame.draw.polygon(s, cursor, [(cx, py - 12), (cx - 6, py - 5), (cx + 6, py - 5)])
+                if blink:  # up / down change the letter
+                    pygame.draw.polygon(s, GOLD, [(cx, 284), (cx - 9, 294), (cx + 9, 294)])
+                    pygame.draw.polygon(s, GOLD, [(cx, 382), (cx - 9, 372), (cx + 9, 372)])
+        if self.name_armed:
+            p = self.controls.devices.latest
+            done = "done" if ne.pos == 2 else "next"
+            hint = (f"{self.name('stick', p)}: up/down letter, left/right move   "
+                    f"{self.name('a', p)}: {done}   {self.name('b', p)}: back")
+            text(s, hint, self.f_small, TEXT_DIM, (W / 2, 460))
+
+    def draw_hiscores(self):
+        s = self.screen
+        s.blit(self.dim, (0, 0))
+        key = self.table_mode()
+        text(s, "HIGH SCORES", self.f_title, GOLD, (W / 2, 80))
+        text(s, "1 PLAYER" if key == "solo" else "2 PLAYERS: CO-OP", self.f_big,
+             BLUE if key == "solo" else COOP, (W / 2, 136))
+        entries = self.hiscores.entries(key)
+        for i in range(HISCORE_SLOTS):
+            y = 184 + i * 34
+            new = i == self.new_rank
+            if i < len(entries):
+                e = entries[i]
+                col = GOLD if new else (195, 203, 232)
+                name, score = e.name, str(e.score)
+            else:
+                col, name, score = (60, 70, 105), "---", "-"
+            r = text(s, f"{i + 1}.", self.f_item, col, (W / 2 - 120, y), "midright")
+            text(s, name, self.f_item, col, (W / 2 - 96, y), "midleft")
+            text(s, score, self.f_item, col, (W / 2 + 180, y), "midright")
+            if new:
+                pygame.draw.polygon(s, GOLD, [(r.left - 26, r.centery - 8), (r.left - 26, r.centery + 8),
+                                              (r.left - 12, r.centery)])
+        if self.state_t >= HISCORES_LOCK:
+            p = self.controls.devices.latest
+            text(s, f"{self.name('a', p)}: continue", self.f_small, TEXT_DIM, (W / 2, 532))
 
     # ---------- button names ----------
     def name(self, control, player=None):
@@ -1274,6 +1432,10 @@ class Game:
             self.draw_pause()
         elif self.state == "over":
             self.draw_over()
+        elif self.state == "name":
+            self.draw_name()
+        elif self.state == "hiscores":
+            self.draw_hiscores()
 
 
 async def _leave(game, surface, window):
@@ -1305,6 +1467,16 @@ async def run(*, fullscreen=False, window_size="1200x640", show_fps=False, sandb
     pygame.mouse.set_visible(not fullscreen)
     clock = pygame.time.Clock()
     game = Game(surface, sandbox_only=sandbox_only, sounds=sound.load_sounds(W), pad_layout=pad_layout)
+    try:
+        await _loop(game, surface, window, clock, show_fps)
+    finally:
+        # Quit, or the cabinet's idle exit (a SystemExit out of
+        # pygame.event.get), in the middle of the initials: the score still
+        # goes into the table, under the initials as they stand.
+        game.commit_name()
+
+
+async def _loop(game, surface, window, clock, show_fps):
     fps_font = load_font("Rubik-Medium.ttf", 15)
     playing = False  # a match is on (for the page's game-start / game-end events)
     while True:

@@ -159,8 +159,28 @@ whichever each player last used.
   `--pad-layout xbox` reads an Xbox-style pad on a PC instead, and browser gamepads use the
   browser's standard layout.
 
-High scores (per mode and chip, not for versus) are saved to
-`~/.superconductor_hiscores.json`, which is `/userdata/system/` on Batocera.
+### High scores
+
+- **1 PLAYER** keeps a top-10 table per chip (square, brick, bottleneck, distributed).
+  After game over (A, B or Start once the 1.5 s lock is up, Select at once), a score that
+  makes its chip's table asks for three initials: the stick changes the letter (up = next)
+  and moves between them, A goes on and finishes on the last one, B steps back, Start
+  takes the letters as they are. Then the table, with the new entry blinking, until A, B,
+  Start or Select (after 0.5 s) or 8 s, and back to the title. A score off the table goes
+  straight to the table. Leaving mid-initials (Start + Select, the cabinet's idle exit, the
+  browser's quit) still saves them as they stand. The idle exit keeps running throughout.
+- **CO-OP** keeps one best score per chip, as before; **VERSUS** keeps none. Neither has a
+  table or sends scores to the web: two routers on a chip don't compare with one.
+- **BEST** on the title and the game-over screen is the chip's top score for the picked
+  mode.
+- In the browser, a confirmed 1 PLAYER entry goes to the page with
+  `web.post_score("superconductor", "single-<chip>", score, initials)`; `game.json`
+  declares the four tables under `"scores"`.
+- Everything lives in `~/.superconductor_hiscores.json` (`/userdata/system/` on
+  Batocera): `"single-<chip>"` is a list of `{name, score, gates}`, `"coop-<chip>"` a
+  number. A best score from before the tables (a bare number under `"single-<chip>"`)
+  shows up as an entry named `---`. The file's reading and writing is in `hiscores.py`
+  and never crashes the game.
 
 ## Code layout
 
@@ -169,6 +189,7 @@ High scores (per mode and chip, not for versus) are saved to
 | `lattice.py` | The chip layouts: couplers, drawing positions, neighbours, distances |
 | `rules.py` | All game rules (spawning, drawing, committing, travel, collisions, specials, scoring), pure Python and unit tested |
 | `input.py` | Pad and keyboard to actions, with stick auto-repeat |
+| `hiscores.py` | The 1 PLAYER tables, the CO-OP bests and the initials entry, pure Python and unit tested |
 | `tutorial.py` | The scripted scenes (title legend, HOW TO PLAY) and when a press closes the card |
 | `game.py` | Menus, drawing, sound and the main loop |
 | `config.py` | Every tuning constant (speed, timers, ramp, scoring) |

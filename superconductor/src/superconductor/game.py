@@ -10,7 +10,6 @@ config.py / input.py.
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 import random
 from array import array
@@ -23,6 +22,7 @@ from arqade_common.input import KEYBOARD, PAD
 
 from superconductor import config, tutorial
 from superconductor.display import make_display, present
+from superconductor.hiscores import Hiscores, NameEntry, mode_id
 from superconductor.input import ACTION_BUTTONS, Input, keyboard_enabled
 from superconductor.lattice import LAYOUTS, Lattice
 from superconductor.rules import Board
@@ -829,7 +829,8 @@ PAD_LAYOUT = (("L", "X", "R"), ("Y", "B", "A"))
 PAD_ACTIONS = ((("STICK",), "DRAW ROUTE"), (("A", "R"), "NEXT PAIR"), (("L",), "PREVIOUS PAIR"),
                (("B",), "OTHER END"), (("X",), "UNDO A STEP"), (("START",), "PAUSE"))
 BUTTON_COL = {"A": PAIR_COLORS[1], "R": PAIR_COLORS[1], "L": PAIR_COLORS[4], "B": GOLD, "X": MISCAL_COL}
-KEYBOARD_STICKS = {"p1": "WASD", "p2": "ARROWS"}  # the keys that stand in for each player's stick
+KEYBOARD_STICKS = {"p1": "WASD", "p2": "ARROWS"}
+INITIALS_GRACE = 0.3  # seconds the initials ignore input, so the press that led there can't type  # the keys that stand in for each player's stick
 # Same as the folder name in the web build and the "id" in game.json.
 GAME_ID = "superconductor"
 
@@ -945,30 +946,30 @@ class Game:
         self.t = 0.0
         self.state_t = 0.0
         self.views: list[View] = []
-        self.hiscores: dict[str, int] = {}
-        self.new_best = False
-        self._load_hiscores()
+        self.hiscores = Hiscores(config.HISCORE_FILE)
+        self.new_best = False  # this game beat the chip's best (1 PLAYER or CO-OP)
+        self.final_rank = -1  # where a 1 PLAYER score goes in its chip's table, or -1
+        self.name_entry: NameEntry | None = None  # initials being entered
+        self.new_rank: int | None = None  # the row the table shows blinking
         self._make_demo()
         # the title's legend: what each thing on the chip is, one at a time
         self.legend = SceneView(tutorial.LEGEND, 900 * U, 318 * U, 420 * U, 236 * U)
 
     # ------------------------------------------------------------ hiscores
-    def _hiscore_key(self):
-        return f"{self.mode}-{self.lattice_kind}"
+    def best(self):
+        """The best score for the picked mode and chip (0 for VERSUS)."""
+        return self.hiscores.best(self.mode, self.lattice_kind)
 
-    def _load_hiscores(self):
-        try:
-            with open(config.HISCORE_FILE) as f:
-                self.hiscores.update(json.load(f))
-        except Exception:
-            pass
-
-    def _save_hiscores(self):
-        try:
-            with open(config.HISCORE_FILE, "w") as f:
-                json.dump(self.hiscores, f)
-        except Exception:
-            pass
+    def _save_name(self):
+        """Put the initials being entered in the chip's table (as they stand,
+        if the player is leaving before finishing) and tell the web page."""
+        entry, self.name_entry = self.name_entry, None
+        if entry is None:
+            return
+        rank = self.hiscores.add(self.lattice_kind, entry.name, entry.score, entry.gates)
+        self.new_rank = rank if rank >= 0 else None
+        if rank >= 0:
+            web.post_score(GAME_ID, mode_id(self.lattice_kind), entry.score, entry.name)
 
     # ------------------------------------------------------------ setup
     def _make_demo(self):
@@ -1083,13 +1084,14 @@ class Game:
             self.finish()
 
     def finish(self):
-        if self.mode != "versus":
-            score = self.views[0].board.score
-            key = self._hiscore_key()
-            if score > self.hiscores.get(key, 0):
-                self.hiscores[key] = score
-                self.new_best = True
-                self._save_hiscores()
+        score = self.views[0].board.score
+        self.final_rank = -1
+        if self.mode == "single":
+            # saved once the initials are in (update_initials)
+            self.final_rank = self.hiscores.tables[self.lattice_kind].rank(score)
+            self.new_best = self.final_rank == 0
+        elif self.mode == "coop":
+            self.new_best = self.hiscores.record_coop(self.lattice_kind, score)
         play("over")
         if self.new_best:
             for i, f in enumerate((523, 659, 784, 1047)):
@@ -1110,10 +1112,53 @@ class Game:
         for v in self.views:
             v.update_fx(dt)
         leave = self.inp.any_hit("next") or self.inp.any_hit("other") or self.inp.confirm
-        if self.inp.back or (self.state_t > 1.5 and leave):
+        if self.inp.back or (self.state_t > config.OVER_LOCK and leave):
+            if self.mode != "single":
+                self.to_menu()
+            elif self.final_rank >= 0:  # 1 PLAYER: initials if it made the table, then the table
+                b = self.views[0].board
+                self.name_entry = NameEntry(b.score, b.gates)
+                self.new_rank = None
+                self.set_state("initials")
+                play("menu_ok")
+            else:
+                self.new_rank = None
+                self.set_state("hiscores")
+                play("menu_ok")
+
+    def update_initials(self, dt):
+        """Three initials: stick up/down changes the letter, left/right moves,
+        A goes on (and finishes on the last), B steps back, Start finishes."""
+        inp = self.inp
+        entry = self.name_entry
+        for v in self.views:
+            v.update_fx(dt)
+        if self.state_t < INITIALS_GRACE:  # the press that led here, or a stick still held
+            return
+        move = inp.any_move()
+        dx = {"left": -1, "right": 1}.get(move, 0)
+        dy = {"up": -1, "down": 1}.get(move, 0)
+        if entry.update(dx, dy, inp.any_hit("next"), inp.any_hit("other")):
+            play("menu_move")
+        if inp.confirm:
+            entry.finish()
+        if entry.done:
+            self._save_name()
+            self.set_state("hiscores")
+            play("menu_ok")
+            if self.new_rank is not None:
+                for i, f in enumerate((523, 659, 784, 1047)):
+                    play(f"n{f}", 0.1 + i * 0.08)
+
+    def update_hiscores(self, dt):
+        """The chip's table, until a button or HISCORES_TIME: then the title."""
+        inp = self.inp
+        leave = inp.any_hit("next") or inp.any_hit("other") or inp.confirm or inp.back
+        if self.state_t >= config.HISCORES_TIME or (self.state_t >= config.HISCORES_LOCK and leave):
             self.to_menu()
 
     def to_menu(self):
+        self._save_name()  # initials left half-entered still count
         self.set_state("title")
         self._make_demo()
         if MENU_ROWS[self.menu_row] == "quit":
@@ -1161,8 +1206,7 @@ class Game:
                 text(S, line, 8, GREY, mx, y + (30 + i * 14) * U)
 
         if self.mode != "versus":
-            best = self.hiscores.get(self._hiscore_key(), 0)
-            text(S, f"BEST {best:06d}", 10, GOLD, mx, 530 * U)
+            text(S, f"BEST {self.best():06d}", 10, GOLD, mx, 530 * U)
         if int(t * 2) % 2 == 0:
             text(S, f"PRESS {self.name('start')} TO PLAY", 14, WHITE, W / 2, 640 * U)
         lines = self.hint_lines(lambda p: f"{self.name('stick', p)}: CHOOSE    {self.name('a', p)}: OK    "
@@ -1322,8 +1366,10 @@ class Game:
             text(S, f"GATES {b.gates}    TIME {mins}:{secs:02d}", 10, GREY, W / 2, 350 * U)
             if self.new_best:
                 text(S, "NEW BEST!", 16, GOLD, W / 2, 400 * U)
+            elif self.final_rank > 0:
+                text(S, "NEW HIGH SCORE!", 16, GOLD, W / 2, 400 * U)
             else:
-                text(S, f"BEST {self.hiscores.get(self._hiscore_key(), 0):06d}", 10, GOLD, W / 2, 400 * U)
+                text(S, f"BEST {self.best():06d}", 10, GOLD, W / 2, 400 * U)
         if self.state_t > 1.5 and int(self.state_t * 2.5) % 2:
             if self.inp.devices.everyone_on(PAD):
                 text(S, f"PRESS {self.name('a')} OR {self.name('b')}", 12, WHITE, W / 2, 500 * U)
@@ -1331,6 +1377,86 @@ class Game:
                 lines = self.hint_lines(lambda p: f"{self.name('a', p)} / {self.name('b', p)}: CONTINUE")
                 for i, line in enumerate(lines):
                     text(S, line, 12, WHITE, W / 2, (500 + i * 24) * U)
+
+    def draw_initials(self, S):
+        """NEW HIGH SCORE: three initials, each on a qubit station of its own,
+        the one being set wearing the router's cursor."""
+        t = self.t
+        self.draw_play(S)
+        veil(S, (0, 0, W, H), 215)
+        entry = self.name_entry
+        if entry is None:
+            return
+        glow(S, W / 2, 132 * U, 260 * U, GOLD, 0.25)
+        text(S, "NEW HIGH SCORE!", crisp(32), GOLD, W / 2, 132 * U)
+        text(S, f"1 PLAYER  -  {LATTICE_LABEL[self.lattice_kind]} CHIP", crisp(11), GREY, W / 2, 182 * U)
+        text(S, f"{entry.score:06d}", crisp(24), WHITE, W / 2, 226 * U)
+        text(S, "ENTER YOUR INITIALS", crisp(11), CYAN, W / 2, 284 * U)
+
+        step, size, cy = 120 * U, 96 * U, 400 * U
+        # the three stations, joined by couplers like a row of the chip
+        pygame.draw.line(S, COUPLER, (W / 2 - step, cy), (W / 2 + step, cy), px(4))
+        for i, letter in enumerate(entry.name):
+            x = W / 2 + (i - 1) * step
+            active = i == entry.pos
+            col = PAIR_COLORS[(1, 4, 3)[i]]  # green, blue, violet: never the X's red
+            box = pygame.Rect(0, 0, int(size), int(size))
+            box.center = (int(x), int(cy))
+            pygame.draw.rect(S, SUBSTRATE, box, 0, px(18))
+            pygame.draw.rect(S, col if active else mix(col, SUBSTRATE, 0.55), box, px(3), px(18))
+            if active:
+                glow(S, x, cy, size * 0.7, col, 0.35)
+                wob = size * 1.18 * (1 + 0.05 * math.sin(t * 6))
+                cur = pygame.Rect(0, 0, int(wob), int(wob))
+                cur.center = (int(x), int(cy))
+                pygame.draw.rect(S, PLAYER_COLORS["p1"], cur, px(4), int(wob * 0.28))
+                if int(t * 4) % 2 == 0:  # up and down: the stick changes the letter
+                    k = 12 * U
+                    for sgn in (-1, 1):
+                        ty = cy + sgn * (size / 2 + 34 * U)
+                        pygame.draw.polygon(S, WHITE, [(x, ty + sgn * k), (x - k, ty), (x + k, ty)])
+            text(S, letter, crisp(32), WHITE if active else GREY, x + U, cy + U)
+
+        p = self.inp.devices.latest
+        n = lambda k: self.name(k, p)  # noqa: E731
+        text(S, f"{n('stick')}: LETTER    {n('a')}: NEXT    {n('b')}: BACK    {n('start')}: DONE",
+             crisp(11), GREY, W / 2, 560 * U)
+
+    def draw_hiscores(self, S):
+        """The chip's top ten, on a piece of substrate, the new entry blinking."""
+        t = self.t
+        glow(S, W / 2, 70 * U, 240 * U, CYAN, 0.22)
+        text(S, "HIGH SCORES", crisp(32), WHITE, W / 2, 70 * U)
+        text(S, f"1 PLAYER  -  {LATTICE_LABEL[self.lattice_kind]} CHIP", crisp(11), CYAN, W / 2, 118 * U)
+        row_h = 40 * U
+        rect = pygame.Rect(0, 0, int(620 * U), int(config.HISCORE_SLOTS * row_h + 36 * U))
+        rect.midtop = (int(W / 2), int(148 * U))
+        pygame.draw.rect(S, SUBSTRATE, rect, 0, px(18))
+        pygame.draw.rect(S, SUBSTRATE_EDGE, rect, px(3), px(18))
+        inset, pad = px(9), px(4)
+        for i in range(1, 8):  # bond pads, as round the chip
+            for bx, by in ((rect.left + inset, rect.top + rect.h * i / 8),
+                           (rect.right - inset, rect.top + rect.h * i / 8)):
+                pygame.draw.rect(S, (30, 38, 62), (bx - pad, by - pad, 2 * pad, 2 * pad), 0, px(2))
+        entries = self.hiscores.tables[self.lattice_kind].entries
+        if not entries:
+            text(S, "NO SCORES YET", crisp(16), GREY, W / 2, rect.centery - 14 * U)
+            text(S, "Be the first on this chip!", crisp(11), DIM, W / 2, rect.centery + 22 * U)
+        for i, e in enumerate(entries):
+            y = rect.top + 18 * U + (i + 0.5) * row_h
+            fresh = i == self.new_rank
+            if fresh and int(t * 4) % 2:
+                continue
+            col = GOLD if fresh else (WHITE if i == 0 else GREY)
+            text(S, f"{i + 1:>2}", crisp(16), col, rect.left + 86 * U, y, "right")
+            draw_xmon(S, rect.left + 128 * U, y, 40 * U, PAIR_COLORS[(i + 1) % len(PAIR_COLORS)])
+            text(S, e.name, crisp(16), col, rect.left + 164 * U, y, "left")
+            text(S, f"{e.score:06d}", crisp(16), col, rect.left + 420 * U, y, "right")
+            if e.gates:  # a best score from before the tables has no gate count
+                text(S, f"{e.gates} GATES", crisp(11), DIM if not fresh else GOLD, rect.right - 36 * U, y, "right")
+        if self.state_t >= config.HISCORES_LOCK and int(self.state_t * 2.5) % 2:
+            p = self.inp.devices.latest
+            text(S, f"{self.name('a', p)}: CONTINUE", crisp(11), WHITE, W / 2, 660 * U)
 
     def draw_input_test(self, S):
         inp = self.inp
@@ -1413,6 +1539,14 @@ class Game:
         return False
 
     async def run(self, input_test=False):
+        try:
+            await self._loop(input_test)
+        finally:
+            # Leaving mid-initials (Start + Select, the idle exit, closing the
+            # window) still puts the score in the table.
+            self._save_name()
+
+    async def _loop(self, input_test):
         if input_test:
             self.set_state("inputtest")
         S = self.screen
@@ -1469,6 +1603,20 @@ class Game:
                 self.update_over(dt)
                 if self.state == "over":
                     self.draw_over(S)
+                elif self.state == "initials":
+                    self.draw_initials(S)
+                elif self.state == "hiscores":
+                    self.draw_hiscores(S)
+            elif self.state == "initials":
+                self.update_initials(dt)
+                if self.state == "initials":
+                    self.draw_initials(S)
+                else:
+                    self.draw_hiscores(S)
+            elif self.state == "hiscores":
+                self.update_hiscores(dt)
+                if self.state == "hiscores":
+                    self.draw_hiscores(S)
             elif self.state == "inputtest":
                 self.draw_input_test(S)
                 if pygame.K_ESCAPE in self.inp.ev_keys or self.inp.back_held > config.BACK_HOLD_TO_QUIT:

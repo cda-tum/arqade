@@ -21,8 +21,18 @@ INPUT_CONFIG = {
 }
 
 # Stored outside the package folder, so a redeploy doesn't wipe it
-# (on Batocera, ~ is /userdata/system).
+# (on Batocera, ~ is /userdata/system). HISCORE_FILE holds the top-10
+# tables (hiscores.py); SCORE_FILE is the older one-best-score-per-mode file,
+# only read now, to carry those records over into the tables.
+HISCORE_FILE = Path.home() / ".ion_surfer_hiscores.json"
 SCORE_FILE = Path.home() / ".ion_surfer_scores.json"
+HISCORE_SLOTS = 10
+
+# --- High-score screens (seconds) ---
+NAME_LOCK = 0.5        # initials entry ignores input this long (and until everything is let go)
+NAME_TIMEOUT = 30.0    # untouched this long, the initials are taken as they are
+HISCORES_LOCK = 0.6    # the table ignores buttons this long
+HISCORES_TIME = 10.0   # then it goes back to the title on its own
 
 # --- Colors used outside the game's own palette (FPS overlay, --input-test) ---
 COLOR_BACKGROUND = (6, 10, 24)

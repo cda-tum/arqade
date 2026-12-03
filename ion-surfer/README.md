@@ -5,7 +5,8 @@ A 1–2 player ion-trap arcade game for the IconicArcade Raspberry Pi 4 cabinet 
 trap potential with the electrodes on the floor to keep your ion on screen while the
 camera scrolls ever faster.
 
-**Status:** full game (solo, 2-player versus, 2-player co-op, seeded levels, records),
+**Status:** full game (solo, 2-player versus, 2-player co-op, seeded levels, top-10
+high-score tables for solo and co-op),
 a quantum sandbox mode (**SANDBOX**, 1–4 ions),
 `--input-test`, and a Batocera deploy script. It also runs in the browser (pygbag), from
 the same code.
@@ -28,6 +29,36 @@ Your score is the distance transported plus bonuses.
 - **Co-op:** both players shape one shared curve for one team ion.
 
 Levels are generated from a seed. You can enter a seed in the menu to replay a level.
+
+### High scores
+
+Solo and co-op each have a local top-10 table (`hiscores.py`). Versus and the sandbox
+have none. When a run ends with a score that makes its table, the TRAP EMPTY screen
+asks for three initials instead of showing the rematch menu: game over -> initials ->
+the table (the new row lit) -> the title.
+
+- **Initials:** the letters stand on electrode plates, and the slot being edited has
+  the in-game cursor's frame. The stick changes the letter (up = next) and moves between
+  slots, **A** moves on and finishes on the third letter, **B** steps back. Start does
+  nothing here; Start + Select still quits. Co-op enters one name for the team, from
+  either pad. Nothing counts until 0.5 s have passed and every button and the stick have
+  been let go once, so the presses of the run's last moments can't type letters.
+- **The table** waits 0.6 s, then A, B or Start goes back to the title; after 10 s it
+  goes on its own.
+- **A score is never lost.** Left untouched for 30 s, the initials are taken as they
+  stand. Quitting mid-entry (Start + Select, the browser's quit, the cabinet's 20 s idle
+  exit) saves them as they stand too (`Game.commit_name`, also called from `run()`'s
+  `finally`).
+- **Only fresh random levels are ranked.** A typed-in SEED, SAME SEED after a match and
+  RESTART from the pause menu replay a level the players already know, so those runs are
+  practice: the HUD says PRACTICE next to the seed, and the TRAP EMPTY screen says the
+  run isn't ranked. NEW SEED and every match started from the menu without a seed count.
+- **In the browser,** a new table entry is sent to the page with
+  `web.post_score("ion-surfer", "solo" | "coop", score, initials)`. `game.json` declares
+  both tables under `"scores"` ("Solo", "Co-op": points, higher is better).
+
+The main menu's Records line and the TRAP EMPTY screen show each table's top score and
+initials.
 
 ### Main menu and the HOW TO PLAY card
 
@@ -237,8 +268,11 @@ keys type, so Space or Enter finishes it.
   to the menu and tells the page around the game (`arqade:quit`).
 - The cabinet loader runs the game with `--no-keyboard`: Batocera also turns P1's pad into keystrokes (arrow keys, numpad, letters, Enter/Space — see `../AGENTS.md`), which would otherwise let P1's stick or buttons drive P2 or fire two actions at once. Pads use the cabinet's button numbers by default; `--pad-layout xbox` reads an Xbox-style pad on a PC instead, and browser gamepads use the browser's standard layout.
 
-Records (solo and co-op) are saved to `~/.ion_surfer_scores.json`. On Batocera that is
-`/userdata/system/`, so a redeploy doesn't reset them.
+The high-score tables (solo and co-op) are saved to `~/.ion_surfer_hiscores.json`. On
+Batocera that is `/userdata/system/`, so a redeploy doesn't reset them. The game used to
+keep one nameless best per mode in `~/.ion_surfer_scores.json`; while the new file
+doesn't exist yet, those records are read from there as entries named `???`, and the
+old file is never written again.
 
 ## Deploy to the cabinet
 
@@ -262,7 +296,12 @@ uv run pytest
 The tests cover the pure input functions, `Pad`'s hold/press/auto-repeat logic, the
 config (every key name exists, and start/select aren't action buttons),
 `display.py`'s scaling math, the pause menu (`tests/test_game.py`, which drives
-`Game` with the cabinet's raw joystick events), the main menu's QUIT and Start rows and
+`Game` with the cabinet's raw joystick events), the high scores (`tests/test_hiscores.py`:
+the tables' order, ties, the top 10, saving, broken files and carrying over the old
+records, and the initials entry; `tests/test_game.py`: game over -> initials -> table ->
+title in solo and in co-op from either pad, versus and practice runs staying out, held
+buttons not typing, B and Start on the initials, the quit combo, the timeouts, saving a
+half-entered name and what is sent to the page), the main menu's QUIT and Start rows and
 the HOW TO PLAY card (`tests/test_tutorial.py`: menu -> card -> play for every mode,
 the 0.3 s guard, stick vs buttons, the used-up dismissing press, the quit combo, which
 starts skip the card, the demo looping and leaving the global random state alone),
