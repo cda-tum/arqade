@@ -403,15 +403,31 @@ def test_a_shielded_copy_cannot_be_measured():
     assert len(pl.bikes) == 2
 
 
-def test_an_x_gate_mirrors_you_across_the_map_and_shields_you():
+def test_an_x_gate_swaps_your_head_and_tail_and_shields_you():
     s = state_with(p1=((20, 42), RIGHT), p2=((139, 10), LEFT))
     gate_ahead(s, "p1", "X")
     events = step(s)
     bike = s.players["p1"].bikes[0]
-    assert bike.pos == bike.prev == (W - 1 - 21, 42)
-    assert bike.shield == config.SHIELD_X and bike.heading == RIGHT
-    assert s.arena.get((W - 1 - 21, 42)) == Trail("p1", None)
-    assert rules.Teleported("p1", (21, 42), (W - 1 - 21, 42)) in events
+    # Out of the line's other end, where it started, heading away from the line.
+    assert bike.pos == bike.prev == (20, 42)
+    assert bike.heading == LEFT and bike.shield == config.SHIELD_X
+    assert rules.Teleported("p1", (21, 42), (20, 42)) in events
+    # The old head is the new tail: the next X goes back there, heading on.
+    assert (bike.tail, bike.tail_heading) == ((21, 42), RIGHT)
+    step(s)
+    assert bike.pos == (19, 42)
+    assert s.arena.get((19, 42)) == Trail("p1", None)
+
+
+def test_a_second_x_gate_swaps_back():
+    s = state_with(p1=((20, 42), RIGHT), p2=((139, 10), LEFT))
+    gate_ahead(s, "p1", "X")
+    step(s)  # out at (20, 42), heading left
+    gate_ahead(s, "p1", "X")
+    step(s)  # takes the next X at (19, 42)
+    bike = s.players["p1"].bikes[0]
+    assert bike.pos == (21, 42) and bike.heading == RIGHT
+    assert (bike.tail, bike.tail_heading) == ((19, 42), LEFT)
 
 
 def test_an_x_gate_moves_only_the_copy_that_took_it():
@@ -420,9 +436,9 @@ def test_an_x_gate_moves_only_the_copy_that_took_it():
     gate_ahead(s, "p1", "X", bike=0)
     step(s)
     a, b = pl.bikes
-    assert a.pos == (W - 1 - 21, 40) and a.shield == config.SHIELD_X
+    # Both copies share the line's start; only the one that took X is there.
+    assert a.pos == (20, 42) and a.heading == LEFT and a.shield == config.SHIELD_X
     assert b.pos == (21, 44) and b.shield == 0.0
-    assert s.arena.get(a.pos) == Trail("p1", a.node)
 
 
 def test_a_gate_respawns_after_two_seconds():

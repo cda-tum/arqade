@@ -13,7 +13,8 @@ Both return a list of events for the renderer and the sound.
 
 Gates act on the bike (the copy) that drives over them:
 - H splits it into two copies, one forking each way, and adds to the bar.
-- X mirrors its horizontal position across the arena and shields it.
+- X swaps its head and tail: it comes out of the far end of its own line,
+  heading away from it, and is shielded.
 - Z shields it.
 A shield lets a bike drive through any trail and keeps it from being
 measured; walls still stop it.
@@ -108,6 +109,15 @@ class Bike:
     shield: float = 0.0  # seconds of invulnerability left
     fresh: bool = False  # just forked: ignores the stick for one tick
     crashed: bool = False
+    # The other end of this copy's line, and the way out of it (away from the
+    # line), where an X gate puts it. A new bike's line starts where it does.
+    tail: Vec | None = None
+    tail_heading: Vec | None = None
+
+    def __post_init__(self) -> None:
+        if self.tail is None:
+            self.tail = self.pos
+            self.tail_heading = (-self.heading[0], -self.heading[1])
 
 
 @dataclass
@@ -386,10 +396,15 @@ def _take(state: RoundState, pl: Player, bike: Bike, kind: str) -> list:
             pl.meter = min(config.SUPERPOSITION_MAX, pl.meter + config.H_TIME)
         return []
     if kind == "X":
-        frm = bike.pos
-        bike.pos = bike.prev = (state.arena.width - 1 - frm[0], frm[1])
+        # Head and tail swap: the copy comes out of the far end of its line,
+        # heading away from it, and that end's old head becomes its new tail.
+        frm, heading = bike.pos, bike.heading
+        bike.pos = bike.prev = bike.tail
+        bike.heading = bike.tail_heading
+        bike.tail, bike.tail_heading = frm, heading
         bike.shield = max(bike.shield, config.SHIELD_X)
-        _paint(state, pl, bike)
+        if state.arena.get(bike.pos) is None:  # that end's trail has dissolved since
+            _paint(state, pl, bike)
         return [Teleported(pl.name, frm, bike.pos)]
     if kind == "Z":
         bike.shield = max(bike.shield, config.SHIELD_Z)
@@ -404,7 +419,7 @@ def _split(pl: Player, bike: Bike) -> None:
     pl.nodes[a] = Node(bike.node, [bike.pos])
     pl.nodes[b] = Node(bike.node, [bike.pos])
     twin = Bike(bike.pos, right_of(h), b, reflect_flip(bike.flip, h), prev=bike.pos,
-                shield=bike.shield, fresh=True)
+                shield=bike.shield, fresh=True, tail=bike.tail, tail_heading=bike.tail_heading)
     bike.node, bike.heading, bike.fresh = a, left_of(h), True
     pl.bikes.insert(pl.bikes.index(bike) + 1, twin)
 

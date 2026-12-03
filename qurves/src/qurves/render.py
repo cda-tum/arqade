@@ -237,7 +237,7 @@ class Renderer:
         "DRIVE OVER H TO SPLIT INTO MIRRORED COPIES",
         "YOU ONLY LOSE WHEN EVERY COPY CRASHES",
         "DRIVE THROUGH A GHOST TRAIL TO MEASURE IT",
-        "X: JUMP ACROSS AND SHIELD     Z: SHIELD",
+        "X: SWAP HEAD AND TAIL, SHIELD     Z: SHIELD",
     )
 
     def __init__(self, surface: pygame.Surface, devices: LastDevice | None = None) -> None:

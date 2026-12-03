@@ -27,8 +27,9 @@ dismissed it doesn't steer. A rematch from the result screen skips it.
 - **H gate:** splits the copy that drove over it into two. One copy follows
   your input; the other follows it mirrored across the line it split on.
   Every H adds 3 s to your superposition bar (up to 9 s, at most 8 copies).
-- **X gate:** jumps that copy to the mirror-image spot on the other side of
-  the arena, and shields it for 3 s.
+- **X gate:** swaps that copy's head and tail: it comes out of the far end of
+  its own line (at first, where it started), heading away from it, and is
+  shielded for 3 s. The next X takes it back to where it took this one.
 - **Z gate:** shields that copy for 2 s. A shielded copy (blinking white)
   drives through trails and can't be measured. Walls still stop it.
 - **Your copies** are separate worlds: each passes through the others'
