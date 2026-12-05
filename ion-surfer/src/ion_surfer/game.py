@@ -46,7 +46,13 @@ VMIN, VMAX = 24, GROUND - 60
 RATE = 480                       # voltage change per second while holding up/down
 STEP = 1 / 240                   # physics step
 CAM_BASE = 28                    # start scroll speed (px/s)
-CAM_ACCEL = 0.35                 # added scroll speed per second, no upper limit
+CAM_ACCEL = 0.35                 # added scroll speed per second (+21 px/s a minute), no upper limit
+FAST_T = 180                     # from 3 min (91 px/s) the speed-up pulls ahead:
+CAM_ACCEL_FAST = 0.5             # +30 px/s a minute (151 px/s at 5 min, 301 at 10)
+# Obstacles get denser until about 3.5 min (k in spawn_at), then again from 5 min:
+LATE_X = 25000                   # roughly where the field is at 5 min
+LATE_SPAN = 9000                 # about a minute of track at that speed; per span the gaps
+LATE_SHRINK, LATE_MIN = 0.05, 0.6  # shrink 5 % more, down to 60 % (about 13 min in)
 LASER_UP, LASER_DOWN = 3400, 2600
 COULOMB = 5.5e6
 BEAM_W0, BEAM_ZR = EW * 0.17, 119
@@ -435,7 +441,8 @@ class Game:
         else:
             E.append(Ent(type="hole", x=x + 300, y=u(80, 260), ph=L.random() * 6))
             return 900
-        return u(380, 700) * (1 - 0.3 * k)
+        late = max(LATE_MIN, 1 - LATE_SHRINK * max(0.0, (x - LATE_X) / LATE_SPAN))
+        return u(380, 700) * (1 - 0.3 * k) * late
 
     # ---------- physics ----------
     @staticmethod
@@ -597,7 +604,7 @@ class Game:
 
     def step(self, dt):
         self.t += dt
-        self.cam_speed = CAM_BASE + self.t * CAM_ACCEL          # unlimited speed-up
+        self.cam_speed = CAM_BASE + min(self.t, FAST_T) * CAM_ACCEL + max(0.0, self.t - FAST_T) * CAM_ACCEL_FAST
         lead = max((i.x - self.cam_x for i in self.ions if i.alive), default=0)
         self.cam_x += (self.cam_speed + max(0, lead - 0.65 * W) * 1.2) * dt
 

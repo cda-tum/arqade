@@ -431,3 +431,27 @@ def test_the_old_record_shows_until_it_is_beaten(make_game, tmp_path):
     g = make_game(mode=1)
     assert g.best_label("solo") == "777 ???"
     assert g.best_label("coop") == "55 ???"
+
+
+def test_the_speed_up_pulls_ahead_at_3_min_and_density_grows_again_from_5(make_game):
+    g = make_game()
+    g.next_spawn = float("inf")
+
+    def speed_at(t):
+        g.t = t - 1 / 60
+        g.step(1 / 60)
+        return g.cam_speed
+
+    early = speed_at(120) - speed_at(60)     # a minute before the 3 min mark
+    late = speed_at(540) - speed_at(480)     # a minute well after it
+    assert late > 1.3 * early
+
+    def mean_gap(x):
+        g.lrng = __import__("random").Random(7)
+        gaps = [g.spawn_at(x) for _ in range(400)]
+        g.ents = []
+        return sum(gaps) / len(gaps)
+
+    at_5, later, much_later = mean_gap(game_mod.LATE_X), mean_gap(game_mod.LATE_X + 3 * game_mod.LATE_SPAN), mean_gap(10**7)
+    assert much_later < later < at_5
+    assert much_later > 0.5 * at_5    # it levels off instead of closing up
