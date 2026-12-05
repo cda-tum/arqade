@@ -59,6 +59,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      # PyOpenGL (Qarrera) loads libEGL/libGL as soon as it is imported, and
+      # the runner image stopped shipping them (the v1.0.3 run failed on it).
+      - name: OpenGL libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends libegl1 libgl1 libgles2 libgl1-mesa-dri
       - name: Tests on pygame-ce
         if: matrix.pygame == 'pygame-ce'
         run: |
