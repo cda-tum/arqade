@@ -492,6 +492,11 @@ the same code as the cabinet. Ported so far: Quantum Pong, Planck Time, Gate Dro
   initials)` (`arqade:score`; times as integer milliseconds), and its
   `game.json` declares each table under `"scores"` (`mode`, `label`, `order`
   `desc`/`asc`, `format` `points`/`time`, `max`) for the website's high-score service.
+  **Seasons:** when a change makes a table's old scores incomparable (a
+  difficulty ramp, scoring rules), add or raise its `"season"` (default 1) in
+  the same commit. With the next release the site's table starts empty; the
+  earlier seasons are kept, folded under "Earlier seasons". Balance fixes that
+  leave scores comparable don't need one.
 - **Each ported game has a `game.json`** (the manifest the website reads;
   `version` is filled in from `pyproject.toml` at build time). Its thumbnail
   is made from `batocera/logos/<package>-wide.png`.
