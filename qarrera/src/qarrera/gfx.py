@@ -18,7 +18,11 @@ from OpenGL import GL
 
 from qarrera.mesh import STRIDE
 
-ES_HEADER = "#version 300 es\nprecision mediump float;\n"
+# highp, not mediump: the shaders work in world units (the track runs to
+# thousands), and a GPU that really computes mediump in 16 bits (phones'
+# WebGL; Mesa's llvmpipe, which the release tests run on) loses the track and
+# the cars. ES 3.0 guarantees highp in fragment shaders.
+ES_HEADER = "#version 300 es\nprecision highp float;\n"
 CORE_HEADER = "#version 330 core\n"
 
 
