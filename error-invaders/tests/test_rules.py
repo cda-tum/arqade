@@ -33,3 +33,28 @@ def test_a_new_wave_leaves_both_ships_alone_when_nobody_is_out():
     p2.x = 100
     game.next_wave()
     assert p2.x == 100 and not p1.out and not p2.out
+
+
+class _P2Only:
+    """Input with only P2's controls held: the arrows, L, K (or the right pad)."""
+
+    def __init__(self, held):
+        self.held = set(held)
+
+    def down(self, p, a): return p == "p2" and a in self.held
+    def hit(self, p, a): return p == "p2" and a in self.held
+
+
+def test_alone_the_ship_also_flies_on_player_2s_controls(monkeypatch):
+    """A solo game started with Enter shows the arrows, L and K on its HOW TO
+    PLAY card, so they must fly the one ship as well as WASD, B and V do."""
+    from error_invaders import game
+
+    game.new_game(False)
+    (ship,) = game.g.players
+    ship.inv = 0
+    x = ship.x
+    monkeypatch.setattr(game, "inp", _P2Only({"right", "swap"}))
+    game.update(1 / 60)
+    assert ship.x > x and ship.ci == 1
+    game.to_menu()

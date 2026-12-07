@@ -566,7 +566,14 @@ def update(dt):
     global state, over_t
     F = g.F
     g.shake = max(0.0, g.shake - dt)
-    D, Hh = inp.down, inp.hit
+    if g.two:
+        D, Hh = inp.down, inp.hit
+    else:
+        # Alone, either player's keys (or pad) fly the one ship: the HOW TO
+        # PLAY card shows the keys of whoever pressed something last, and
+        # whoever started with Enter was shown the arrows, L and K.
+        def D(_p, a): return inp.down("p1", a) or inp.down("p2", a)
+        def Hh(_p, a): return inp.hit("p1", a) or inp.hit("p2", a)
 
     # --- players ---
     if g.merged:
