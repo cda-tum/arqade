@@ -208,7 +208,7 @@ class Bot:
             self.pads.stick(i, 0.0, 0.0)
             if even:
                 turns = (rot - piece.rot) % 4
-                self.pads.tap(i, "b" if turns == 3 else "a", 1)
+                self.pads.tap(i, "a" if turns == 3 else "b", 1)  # B turns clockwise, A anti-clockwise
         elif piece.x != x:
             self.pads.stick(i, (1.0 if x > piece.x else -1.0) if even else 0.0, 0.0)
         else:

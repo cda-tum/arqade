@@ -31,7 +31,7 @@ GOAL = {
 # The cabinet's 2x3 cluster as printed, top row L X R, bottom row Y B A, and
 # what the game does with each button it uses (the rest are drawn unlit).
 CLUSTER = (("L", "X", "R"), ("Y", "B", "A"))
-CONTROLS = (("STICK", "MOVE / DROP"), ("A", "ROTATE RIGHT"), ("B", "ROTATE LEFT"), ("START", "PAUSE"))
+CONTROLS = (("STICK", "MOVE / DROP"), ("A", "ROTATE LEFT"), ("B", "ROTATE RIGHT"), ("START", "PAUSE"))
 PROMPT = "PRESS ANY BUTTON TO START"
 KEYBOARD_PROMPT = "PRESS ANY KEY TO START"  # when everyone is on the keyboard
 
@@ -89,10 +89,10 @@ class Demo:
             return []
         if self.solved and self.board.phase == "settle":
             return []  # hold the cleared board; the next pill would be a random one
-        move, cw = 0, False
+        move, ccw = 0, False
         for i, (when, name) in enumerate(SCRIPT):
             if self.t >= when and i not in self._sent and name != "down":
                 self._sent.add(i)
-                move, cw = (-1 if name == "left" else move), (cw or name == "a")
+                move, ccw = (-1 if name == "left" else move), (ccw or name == "a")  # A turns anti-clockwise
         soft = self.t >= SCRIPT[-1][0]
-        return self.board.update(dt, PlayerInput(move=move, cw=cw, soft=soft))
+        return self.board.update(dt, PlayerInput(move=move, ccw=ccw, soft=soft))

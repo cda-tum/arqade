@@ -12,6 +12,7 @@ the game (the loop sees quit_requested). Every match started from the setup
 screen first shows the HOW TO PLAY card, until any button is pressed.
 
 On the setup screen each player picks a level (2n + 2 errors) and a speed;
+in single player, clearing level 10 goes on to secret levels 11, 12, ...;
 with two players, each sets their own as a handicap. Players on the same
 level get the same layout, and both boards always get the same pills.
 Chains on one board drop T gates on the other.
@@ -91,10 +92,11 @@ def other(player: str) -> str:
     return "p2" if player == "p1" else "p1"
 
 
-def fall_interval(t: float, speed: str = config.DEFAULT_SPEED) -> float:
-    """Seconds per row, t seconds into a round, at a speed setting."""
+def fall_interval(t: float, speed: str = config.DEFAULT_SPEED, level: int = config.LEVEL_MIN) -> float:
+    """Seconds per row, t seconds into a round, at a speed setting. Secret
+    levels scale it all down, a little more each."""
     start, floor = config.SPEED_FALL[speed]
-    return max(floor, start * config.FALL_SPEEDUP ** int(t // config.FALL_SPEEDUP_EVERY))
+    return levels.speed_factor(level) * max(floor, start * config.FALL_SPEEDUP ** int(t // config.FALL_SPEEDUP_EVERY))
 
 
 def _clamp(v: int, lo: int, hi: int) -> int:
@@ -185,6 +187,8 @@ class Match:
         self.level = config.DEFAULT_LEVEL  # single player
         self.score = 0
         self.last_bonus = 0
+        self.last_head_start = 0  # paid with the first level cleared (see levels.head_start)
+        self.start_level = config.DEFAULT_LEVEL
         self.name_entry: NameEntry | None = None
         self.new_rank: int | None = None
         self.paused = False
@@ -208,7 +212,7 @@ class Match:
         if self.mode == 2:
             return inp.players[player]
         a, b = inp.players["p1"], inp.players["p2"]
-        return PlayerInput(a.move or b.move, a.cw or b.cw, a.ccw or b.ccw, a.soft or b.soft)
+        return PlayerInput(a.move or b.move, a.cw or b.cw, a.ccw or b.ccw, a.soft or b.soft, a.hard or b.hard)
 
     # --- the state machine ------------------------------------------------------------------
 
@@ -308,7 +312,7 @@ class Match:
         self.round_time += dt
         for p in self.players:
             board = self.boards[p]
-            board.fall_interval = fall_interval(self.round_time, self.setups[p].speed)
+            board.fall_interval = fall_interval(self.round_time, self.setups[p].speed, self._level_of(p))
             board_events = board.update(dt, self._board_input(inp, p))
             events += [BoardEvent(p, e) for e in board_events]
             if self.mode == 1:
@@ -319,9 +323,9 @@ class Match:
             self._check_versus(events)
 
     def score_events(self, board_events: list[Event]) -> None:
-        """Single player: each error cleared scores ERROR_POINTS x speed,
-        doubled for every chain step after the first (capped)."""
-        mult = config.SPEED_SCORE[self.setups["p1"].speed]
+        """Single player: each error cleared scores ERROR_POINTS x speed x
+        level, doubled for every chain step after the first (capped)."""
+        mult = config.SPEED_SCORE[self.setups["p1"].speed] * self.level
         chain = 1
         for e in board_events:
             if e.kind == "clear":
@@ -332,8 +336,11 @@ class Match:
     def _check_solo(self, events: list) -> None:
         board = self.boards["p1"]
         if board.errors_left() == 0:
-            self.last_bonus = config.LEVEL_CLEAR_BONUS * self.level * config.SPEED_SCORE[self.setups["p1"].speed]
-            self.score += self.last_bonus
+            speed = self.setups["p1"].speed
+            self.last_bonus = config.LEVEL_CLEAR_BONUS * self.level * config.SPEED_SCORE[speed]
+            first = self.level == self.start_level
+            self.last_head_start = levels.head_start(self.start_level, speed) if first else 0
+            self.score += self.last_bonus + self.last_head_start
             events.append(Cue("level_clear"))
             self._set_state(LEVEL_CLEAR)
         elif board.topped_out:
@@ -381,7 +388,7 @@ class Match:
 
     def _on_level_clear(self, dt: float, inp: FrameInput, events: list) -> None:
         if self.t >= config.LEVEL_CLEAR_TIME:
-            self.level = min(config.LEVEL_MAX, self.level + 1)
+            self.level += 1  # past LEVEL_MAX into the secret levels
             self.round_no += 1
             self._start_countdown(events)
 
@@ -435,8 +442,9 @@ class Match:
         self.scores = {p: 0 for p in PLAYERS}
         self.match_winner = None
         self.round_no = 1
-        self.level = self.setups["p1"].level
+        self.level = self.start_level = self.setups["p1"].level
         self.score = 0
+        self.last_head_start = 0
         self.new_rank = None
         self._start_countdown(events)
 
@@ -448,7 +456,8 @@ class Match:
         self.boards = {}
         for p in self.players:
             level = self._level_of(p)
-            layout = levels.error_layout(random.Random(seed * 16 + level), levels.errors_for_level(level))
+            layout = levels.error_layout(random.Random(seed * 16 + level), levels.errors_for_level(level),
+                                         levels.error_rows(level))
             self.boards[p] = Board(layout, seed)
         self.round_time = 0.0
         self._set_state(COUNTDOWN)

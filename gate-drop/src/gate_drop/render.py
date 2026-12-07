@@ -19,7 +19,7 @@ from arqade_common.input import KEYBOARD, PLAYERS, LastDevice
 
 from arqade_common import keycaps
 
-from gate_drop import config, tutorial
+from gate_drop import config, levels, tutorial
 from gate_drop.board import Cnot, Gate
 from gate_drop.fonts import load_font
 from gate_drop.match import (
@@ -488,7 +488,9 @@ class Renderer:
         s.blit(self.sprites.bug("X", int(self.t * 3) % 2), (right + 16, 94))
         count = outlined(self.font16, f"x{left_count}", WHITE if left_count else config.GATE_COLORS["H"])
         s.blit(count, (right + 36, 94))
-        title = outlined(self.font8, f"LEVEL {match.level}", WHITE)
+        secret = levels.is_secret(match.level)
+        title = outlined(self.font8, f"{'SECRET ' if secret else ''}LEVEL {match.level}",
+                         config.GATE_COLORS["X"] if secret else WHITE)
         s.blit(title, (W // 2 - title.get_width() // 2, 8))
 
     def _setup(self, match: Match) -> None:
@@ -611,6 +613,11 @@ class Renderer:
         elif state == LEVEL_CLEAR:
             lines = [outlined(self.font16, "LEVEL CLEAR!", config.GATE_COLORS["H"]),
                      outlined(self.font8, f"BONUS +{match.last_bonus}", WHITE, shadow=False)]
+            if match.last_head_start:
+                lines.append(outlined(self.font8, f"HEAD START +{match.last_head_start}", WHITE, shadow=False))
+            if levels.is_secret(match.level + 1):
+                lines.append(outlined(self.font8, f"NEXT: SECRET LEVEL {match.level + 1}!",
+                                      config.GATE_COLORS["X"], shadow=False))
         elif state == GAME_OVER:
             lines = [outlined(self.font16, "GAME OVER", config.GATE_COLORS["X"]),
                      outlined(self.font8, f"SCORE {match.score}", WHITE, shadow=False)]

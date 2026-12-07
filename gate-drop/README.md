@@ -52,16 +52,26 @@ Overquqed has music), `--input-test`, and a Batocera deploy script. Button numbe
   - Clear all your errors first, or make your rival overflow, to take the
     round. First to 2 rounds wins.
 - **Single player:**
-  - Clear the board to go up a level.
-  - Each error scores `100 x speed (1, 2 or 3) x 2^(chain step - 1)`, with
-    the multiplier capped at 8. A level clear adds `500 x level x speed`.
+  - Clear the board to go up a level. After level 10 come **secret levels**
+    11, 12, ..., which setup doesn't offer. They get harder geometrically:
+    one more row of errors, 1.25 times the errors of the level before (28,
+    34, then 40, three quarters of the rows), and each falls 0.85 times as
+    slowly as the last.
+  - Each error scores `100 x speed (1, 2 or 3) x level x 2^(chain step - 1)`,
+    with the chain multiplier capped at 8. A level clear adds
+    `500 x level x speed`.
+  - **Head start:** clearing the first level of a game started above level
+    1 also pays what the skipped levels are worth cleared without chains. So
+    starting on level 10 is as good a road to a high score as starting on 1
+    (and much quicker); only chains on the easy levels earn more.
   - Overflowing ends the game, and a top-10 score gets your initials.
 
 | Action | Pad | P1 keyboard | P2 keyboard |
 |---|---|---|---|
 | Move / menus | stick or d-pad | W A S D | arrows |
-| Soft drop | stick down | S | down arrow |
-| Rotate clockwise / anti-clockwise | A / B | B / V | L / K |
+| Soft drop (slow enough to keep steering) | stick down | S | down arrow |
+| Hard drop (lands at once) | stick up | W | up arrow |
+| Rotate anti-clockwise / clockwise | A / B | B / V | L / K |
 | Confirm, ready (menus) | A or Start | B or Space | L or Enter |
 | Back, un-ready (menus) | B | V | K |
 | Skip HOW TO PLAY | any button | any key | any key |

@@ -2,8 +2,8 @@
 
 Joystick 0 = P1 (left, blue), joystick 1 = P2 (right, red). The raw button
 numbers are the ones confirmed on the cabinet (see ../../../AGENTS.md):
-printed A = 1, B = 2, Select = 8, Start = 9. In game A and B rotate the
-pill; in menus A (or Start) confirms and B goes back.
+printed A = 1, B = 2, Select = 8, Start = 9. In game A turns the pill
+anti-clockwise and B clockwise; in menus A (or Start) confirms and B goes back.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ SPEEDS = ("LOW", "MED", "HI")
 SPEED_FALL = {"LOW": (0.9, 0.3), "MED": (0.65, 0.22), "HI": (0.42, 0.15)}  # (start, floor), s per row
 FALL_SPEEDUP = 0.9  # times this...
 FALL_SPEEDUP_EVERY = 30.0  # ...every this many seconds of a round
-SOFT_DROP_INTERVAL = 0.05
+SOFT_DROP_INTERVAL = 0.1  # s per row: slow enough to still steer the pill while it drops
 SETTLE_STEP = 0.06  # seconds per row while things settle
 CLEAR_TIME = 0.35  # how long matched gates flash before they vanish
 
@@ -49,7 +49,15 @@ DANGER_ROWS = 4  # a stack this close to the top makes the frame blink
 
 # --- Errors, levels and rounds -------------------------------------------------------
 ERROR_ROWS = 8  # errors sit in the bottom 8 rows
-LEVEL_MIN, LEVEL_MAX = 1, 10  # level n has 2n + 2 errors
+LEVEL_MIN, LEVEL_MAX = 1, 10  # the levels setup offers; level n has 2n + 2 errors
+# Single player goes on past LEVEL_MAX into secret levels, which can't be
+# picked in setup and get harder geometrically, not linearly: each one has
+# SECRET_ERROR_GROWTH times the errors of the last (until SECRET_ERROR_SHARE
+# of the error rows is full) and falls SECRET_SPEEDUP times faster.
+SECRET_ERROR_ROWS = 9  # one row more than the normal levels
+SECRET_ERROR_GROWTH = 1.25
+SECRET_ERROR_SHARE = 0.75
+SECRET_SPEEDUP = 0.85  # times the fall interval, per secret level
 DEFAULT_LEVEL = 1
 DEFAULT_SPEED = "MED"
 ROUNDS_TO_WIN = 2
@@ -84,7 +92,7 @@ BACKGROUNDS = (  # two-tone tile patterns, one per round
 
 # --- Input -------------------------------------------------------------------------
 # Raw button numbers and the keyboard layout live in arqade_common.input
-# (printed A rotates clockwise and B anti-clockwise in game; in menus A or
+# (printed A rotates anti-clockwise and B clockwise in game, the stick up hard-drops; in menus A or
 # Start confirms and B goes back). The cabinet loader passes --no-keyboard, so
 # the keystrokes Batocera's evmapy fakes for P1's pad never reach the game.
 AXIS_DEADZONE = 0.5
@@ -93,9 +101,11 @@ REPEAT_INTERVAL = 0.06
 
 # --- Single-player scoring ----------------------------------------------------------
 SPEED_SCORE = {"LOW": 1, "MED": 2, "HI": 3}
-ERROR_POINTS = 100  # x speed x 2^(chain step - 1)
+ERROR_POINTS = 100  # x speed x level x 2^(chain step - 1)
 CHAIN_MULT_CAP = 8
 LEVEL_CLEAR_BONUS = 500  # x level x speed
+# Starting above level 1 is not a handicap: clearing the first level also pays
+# a head start, what the skipped levels give when cleared without chains.
 HISCORE_SLOTS = 10
 # Outside the package folder, so a redeploy doesn't wipe it.
 SCORE_FILE = Path.home() / ".gate_drop_scores.json"

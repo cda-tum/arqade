@@ -81,6 +81,7 @@ class PlayerInput:
     cw: bool = False
     ccw: bool = False
     soft: bool = False  # held: soft drop
+    hard: bool = False  # pressed: hard drop, the pill lands at once
 
 
 @dataclass(frozen=True)
@@ -391,7 +392,14 @@ class Board:
         for turn, pressed in ((1, inp.cw), (-1, inp.ccw)):
             if pressed:
                 self._rotate(turn, events)
-        interval = config.SOFT_DROP_INTERVAL if inp.soft else self.fall_interval
+        if inp.hard:
+            while self._fits(piece, y=piece.y + 1):
+                piece.y += 1
+            events.append(Event("harddrop"))
+            self._lock(events)
+            return
+        # The soft drop is never slower than the pill already falls (secret levels).
+        interval = min(config.SOFT_DROP_INTERVAL, self.fall_interval) if inp.soft else self.fall_interval
         self.fall_timer += dt
         while self.fall_timer >= interval:
             self.fall_timer -= interval

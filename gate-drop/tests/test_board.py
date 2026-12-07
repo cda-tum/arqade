@@ -309,8 +309,22 @@ def test_gravity_and_soft_drop():
     b = make_board()
     run(b, b.fall_interval + 0.01)
     assert b.piece.y == 1
-    run(b, 0.2, PlayerInput(soft=True))
-    assert b.piece.y >= 4
+    run(b, 0.41, PlayerInput(soft=True))
+    assert b.piece.y == 5  # one row per SOFT_DROP_INTERVAL: slow enough to steer
+
+
+def test_the_soft_drop_never_slows_a_fast_pill():
+    b = make_board()
+    b.fall_interval = 0.05
+    run(b, 0.21, PlayerInput(soft=True))
+    assert b.piece.y == 4
+
+
+def test_a_hard_drop_lands_the_pill_at_once():
+    b = make_board(piece=Piece((Gate("Y", pill=9), Gate("Z", pill=9)), 2, 0))
+    events = b.update(1 / 60, PlayerInput(hard=True))
+    assert [e.kind for e in events][:2] == ["harddrop", "land"]
+    assert b.grid.get((2, B)) == Gate("Y", pill=9) and b.grid.get((3, B)) == Gate("Z", pill=9)
 
 
 def test_a_landed_pill_locks_and_the_next_one_spawns():

@@ -2,8 +2,8 @@
 
 Devices, pad layouts and the keyboard layout are shared by all games (see
 arqade_common.input). Per player: the stick moves the pill left and right
-(auto-repeated) and soft-drops it when pushed down; A rotates clockwise and B
-anti-clockwise. In menus the stick navigates (auto-repeated, per player), A
+(auto-repeated), soft-drops it while held down, and hard-drops it (lands
+at once) when pushed up; A rotates anti-clockwise and B clockwise. In menus the stick navigates (auto-repeated, per player), A
 (or Start) confirms and B goes back, each per player, so both can set up at
 once. The pure helpers are unit tested; reading real pads is verified on the
 cabinet with --input-test.
@@ -129,6 +129,7 @@ class Input:
         self.repeat_x = {p: AutoRepeat() for p in PLAYERS}
         self.repeat_y = {p: AutoRepeat() for p in PLAYERS}
         self._down: dict[str, set[str]] = {p: set() for p in PLAYERS}
+        self._up: dict[str, bool] = {p: False for p in PLAYERS}  # stick held up last frame
         self.pads = _pads
         self.frame = FrameInput()
         self.start_select = {p: (False, False) for p in PLAYERS}
@@ -152,7 +153,10 @@ class Input:
             pressed = down - self._down[p]
             self._down[p] = down
             move = self.repeat_x[p].update(dt, dx)
-            frame.players[p] = PlayerInput(move, "a" in pressed, "b" in pressed, dy > 0)
+            up = dy < 0
+            hard = up and not self._up[p]  # once per push, so the next pill isn't dropped too
+            self._up[p] = up
+            frame.players[p] = PlayerInput(move, cw="b" in pressed, ccw="a" in pressed, soft=dy > 0, hard=hard)
             frame.nav[p] = (move, self.repeat_y[p].update(dt, dy))
             frame.confirms[p] = bool(pressed & {"a", "start"})
             frame.backs[p] = "b" in pressed

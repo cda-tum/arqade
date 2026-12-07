@@ -307,6 +307,45 @@ def test_single_player_scoring_doubles_per_chain_step():
     assert mt.score == 2 * config.ERROR_POINTS * config.SPEED_SCORE["MED"] * 4
 
 
+def test_single_player_errors_score_more_on_higher_levels():
+    mt = in_round(mode=1)
+    mt.level = 7
+    mt.score_events([Event("clear", value=1), Event("errors", value=1)])
+    assert mt.score == config.ERROR_POINTS * config.SPEED_SCORE["MED"] * 7
+
+
+def test_starting_on_a_higher_level_pays_a_head_start_with_the_first_clear():
+    mt = new_match(mode=1)
+    for _ in range(4):
+        mt.update(1 / 60, press(nav={"p1": (1, 0)}))
+    assert mt.setups["p1"].level == 5
+    ready_all(mt)
+    skip_tutorial(mt)
+    run(mt, config.COUNTDOWN + 0.05)
+    clear_errors(mt.boards["p1"])
+    run(mt, 0.1)
+    bonus = config.LEVEL_CLEAR_BONUS * 5 * config.SPEED_SCORE["MED"]
+    assert mt.last_head_start == levels.head_start(5, "MED") > 0
+    assert mt.score == bonus + mt.last_head_start
+    run(mt, config.LEVEL_CLEAR_TIME + 0.05)
+    run(mt, config.COUNTDOWN + 0.05)
+    clear_errors(mt.boards["p1"])
+    run(mt, 0.1)
+    assert mt.last_head_start == 0  # only once
+
+
+def test_clearing_level_10_goes_on_to_secret_level_11():
+    mt = in_round(mode=1)
+    mt.level = config.LEVEL_MAX
+    clear_errors(mt.boards["p1"])
+    run(mt, 0.1)
+    run(mt, config.LEVEL_CLEAR_TIME + 0.05)
+    assert mt.level == 11 and levels.is_secret(mt.level)
+    assert mt.boards["p1"].errors_left() == levels.errors_for_level(11)
+    run(mt, config.COUNTDOWN + 0.05)
+    assert mt.boards["p1"].fall_interval < m.fall_interval(0, "MED", config.LEVEL_MAX)
+
+
 def test_clearing_the_board_moves_on_to_the_next_level_with_a_bonus():
     mt = in_round(mode=1)
     clear_errors(mt.boards["p1"])

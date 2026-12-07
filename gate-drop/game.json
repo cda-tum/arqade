@@ -13,10 +13,11 @@
     "gamepad": true
   },
   "how_to_play": [
-    "Move the falling gate pill and rotate it with A and B. Push down to drop it faster.",
+    "Move the falling gate pill and rotate it with A and B. Hold down to drop it faster, push up to land it at once.",
     "Two of the same gate next to each other on a wire cancel out.",
     "Cancel every error on your board to win the round.",
-    "Start (Space or Enter) pauses the game."
+    "Start (Space or Enter) pauses the game.",
+    "Alone, higher levels score more, and clearing level 10 leads to secret levels."
   ],
   "scores": [
     {"mode": "default", "label": "1 player", "order": "desc", "format": "points", "max": 9999999}

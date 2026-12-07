@@ -82,19 +82,35 @@ def test_any_new_pad_button_counts_once_for_how_to_play(monkeypatch):
 
 
 def test_the_shared_keyboard_layout_rotates_and_pauses(monkeypatch):
-    """P1's B key is their A button (clockwise), V their B, Space their Start."""
+    """P1's B key is their A button (anti-clockwise), V their B (clockwise), Space their Start."""
     pygame.init()
     inp = Input()
     held = {pygame.K_b, pygame.K_SPACE}
     monkeypatch.setattr(ginput, "read_keys", lambda: _Keys(held))
     inp.update(1 / 60)
     fi = inp.frame_input()
-    assert fi.players["p1"].cw and not fi.players["p1"].ccw and fi.pauses["p1"]
+    assert fi.players["p1"].ccw and not fi.players["p1"].cw and fi.pauses["p1"]
     held.clear()
     held.update({pygame.K_v, pygame.K_k})
     inp.update(1 / 60)
     fi = inp.frame_input()
-    assert fi.players["p1"].ccw and fi.players["p2"].ccw and not fi.players["p1"].cw
+    assert fi.players["p1"].cw and fi.players["p2"].cw and not fi.players["p1"].ccw
+
+
+def test_pushing_up_hard_drops_once_per_push(monkeypatch):
+    pygame.init()
+    inp = Input()
+    held = {pygame.K_w}
+    monkeypatch.setattr(ginput, "read_keys", lambda: _Keys(held))
+    inp.update(1 / 60)
+    assert inp.frame_input().players["p1"].hard
+    inp.update(1 / 60)  # still held: the next pill isn't dropped too
+    assert not inp.frame_input().players["p1"].hard
+    held.clear()
+    inp.update(1 / 60)
+    held.add(pygame.K_w)
+    inp.update(1 / 60)
+    assert inp.frame_input().players["p1"].hard
 
 
 class _Keys:
