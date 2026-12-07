@@ -109,6 +109,11 @@ uv run python tools/snapshot.py /tmp/snaps
 `arqade_idle.py` to `/userdata/games/christmas_surprise/` and writes the
 loader `/userdata/roms/pygame/christmas_surprise.pygame`. A first deploy
 needs the `batocera/gamelist.xml` entry (already there) and an
-EmulationStation restart; see `../AGENTS.md`. The browser build is
-`uv run --project ../tools ../tools/build_web.py christmas-surprise`, and
-`game.json` is its manifest.
+EmulationStation restart; see `../AGENTS.md`.
+
+The code runs in the browser too, but the game is kept off the website for
+now: its `game.json` (the manifest the web build and the website read) was
+removed, so no release builds it. To build it again, restore it
+(`git log --diff-filter=D -- game.json` finds it), then
+`uv run --project ../tools ../tools/build_web.py christmas-surprise`. With a
+`game.json` the next release puts it on the website.

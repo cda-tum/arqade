@@ -23,8 +23,10 @@ skier's tracks passing both sides of a tree.
 
 **Status:** complete, in the cabinet's game list (`../batocera/gamelist.xml`)
 with its logo (`../batocera/logos/logo_shredinger.py`) and an attract bot
-(`../batocera/attract/bots/shredinger.py`), and ported to the browser. Not
-yet seen on the cabinet itself: see "Not yet checked" below.
+(`../batocera/attract/bots/shredinger.py`). Its code runs in the browser
+too, but it is not on the website: it has no `game.json`, so no release
+builds it (see "Browser" below). Not yet seen on the cabinet itself: see
+"Not yet checked" below.
 
 ## How to play
 
@@ -175,8 +177,12 @@ The game draws at 640x360 and scales by a whole 3x to the cabinet's
 1920x1080.
 
 - **Cabinet:** `./deploy_batocera.sh [root@host]` (see `../AGENTS.md`).
-- **Browser:** `uv run --project ../tools ../tools/build_web.py shredinger`,
-  or `--serve shredinger` to play it on localhost:8000.
+- **Browser:** kept off the website for now, so its `game.json` (the
+  manifest the web build and the website read) was removed. To build it
+  again, restore it (`git log --diff-filter=D -- game.json` finds it), then
+  `uv run --project ../tools ../tools/build_web.py shredinger`, or
+  `--serve shredinger` to play it on localhost:8000. With a `game.json` the
+  next release puts it on the website.
 - **PC launcher:** `../arqade.sh` lists it with the other games.
 
 ## Not yet checked
