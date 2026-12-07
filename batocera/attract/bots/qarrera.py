@@ -13,7 +13,7 @@ Qarrera draws with OpenGL; it needs SDL's offscreen driver and a read of the
 GL frame before the flip.
 
 On the title it sets 2 players, 4 bots, TOUGH, first to 30 s in front and
-the track, and goes on with Start (never A: the title's last row is QUIT);
+the track, and goes on with Start (it never moves onto QUIT, the last row);
 in the racer select it moves both cursors to new racers each time and
 presses Start; on the HOW TO PLAY card it presses A after a moment; after
 the match it goes back to the title for the next track.
@@ -76,7 +76,7 @@ class Bot:
         want = dict(SETTINGS, TRACK=TRACKS[self.races % len(TRACKS)])
         wrong = [row for row in SETTINGS_ROWS if current(match, row) != want[row]]
         if not wrong:
-            self.press("start", t)  # Start starts from any row, QUIT's included
+            self.press("start", t)  # Start starts from any row but QUIT, which the bot never visits
             return
         if self.pads.frame % 2:  # every push needs a let-go before the next
             return

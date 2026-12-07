@@ -199,8 +199,14 @@ def test_quit_is_the_last_row_and_a_on_it_quits(game):
     assert game.quit_requested and game.state == "title"
 
 
-def test_start_on_quit_still_plays(game):
+def test_start_on_quit_quits_like_a(game):
     game.menu_row = 2
+    frame(game, game.update_title, confirm=True)
+    assert game.quit_requested and game.state == "title"
+
+
+def test_start_on_mode_plays(game):
+    game.menu_row = 0
     frame(game, game.update_title, confirm=True)
     assert game.state == "tutorial" and not game.quit_requested
 

@@ -64,9 +64,9 @@ initials.
 
 The main menu is 1 PLAYER, 2 PLAYERS: VERSUS, 2 PLAYERS: CO-OP, SANDBOX, SEED and
 QUIT. The stick moves the selection and A picks a row. **QUIT** exits the game at once,
-back to the cabinet's game list (the same clean exit as Start + Select). **Start**
-always starts a match and never quits: the selected mode, or 1 PLAYER from the SEED or
-QUIT row. B does nothing on the main menu.
+back to the cabinet's game list (the same clean exit as Start + Select). **Start** acts
+as A: it quits on QUIT and starts the selected mode, or 1 PLAYER from the SEED row
+(where A edits the seed). B does nothing on the main menu.
 
 Every match picked in the main menu (the sandbox too) starts behind a full-screen
 **HOW TO PLAY** card (`tutorial.py`): the goal in three lines, the controls with the

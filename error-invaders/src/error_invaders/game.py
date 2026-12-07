@@ -1320,9 +1320,8 @@ def to_menu():
 
 def step_title(dt):
     """One frame of the title menu. Page 0 picks the players (or QUIT), page 1
-    the mode. The stick moves, A picks, B (or Select) goes back a page, and
-    Start goes on with what is selected -- it never quits, on QUIT it keeps
-    the last player count. Returns False to quit the game."""
+    the mode. The stick moves, A or Start picks (on QUIT either quits), and
+    B (or Select) goes back a page. Returns False to quit the game."""
     global state, mode, title_t
     title_t += dt
     moved = inp.any_hit("down") - inp.any_hit("up")
@@ -1333,10 +1332,10 @@ def step_title(dt):
         else: mode = MODES[(MODES.index(mode) + moved) % len(MODES)]
         play("menu_move")
     if menu["step"] == 0:
-        if a and TITLE_ROWS[menu["row"]] == "QUIT":
+        if (a or start) and TITLE_ROWS[menu["row"]] == "QUIT":
             return False                                 # out to the game list, like Start + Select
         if a or start:
-            if TITLE_ROWS[menu["row"]] != "QUIT": menu["two"] = menu["row"] == 1
+            menu["two"] = menu["row"] == 1
             menu["step"] = 1; play("menu_ok")
         elif QUIT_FROM_MENU and inp.back_held > BACK_HOLD_TO_QUIT:
             return False

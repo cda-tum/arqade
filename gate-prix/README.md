@@ -178,8 +178,8 @@ the title screen credits it, and so does this README: music by
   value one step per push, both stopping at the ends (no wrap); a diagonal moves the row
   and never a value. Going to 2 players keeps a full field full (4 bots), and back to 1
   fills it again. A line under the rows says what you picked ("A TIME TRIAL: JUST YOU").
-  A or Start begins the race as set; A on **QUIT** quits the game at once, and Start never
-  quits. B does nothing. A button already held when the game starts must be let go first.
+  A or Start begins the race as set; A or Start on **QUIT** quits the game at once. B does
+  nothing. A button already held when the game starts must be let go first.
   The title is the GATE PRIX wordmark of the logo (italic race lettering over the
   chequer). Untouched for 3 s, an attract race of 5 bots at TOUGH plays behind it, its two
   split views following two of them, and whoever stops it never finds QUIT highlighted
@@ -233,7 +233,7 @@ under WebAssembly, 2 s natively), and the sound effects one per frame on the tit
 
 `--selftest SECONDS` plays a scripted session through the real loop and renderer, as fast
 as the machine draws: the title and the attract race, BOTS stepped down and up, the menu
-held down onto QUIT and back, Start on QUIT (1 player, 5 EASY bots) and its HOW TO PLAY
+held down onto QUIT and back, Start on PLAYERS (1 player, 5 EASY bots) and its HOW TO PLAY
 card (a press in its first 0.3 s ignored), a 1P race steered by the AI with the stick
 mashed on top (pause and resume, the result, a rematch, QUIT TO TITLE with A held), 2
 players with 2 BRUTAL bots: the card and the race to the result, a race left alone until

@@ -14,8 +14,8 @@ where it stands when Robert stirs, instead of running for cover. A glance (which
 lets it off; a full look catches it, and the NICE TRY! panel is good footage too. P1 plays the
 SantaBot as it is.
 
-On the title it sets PLAYERS to 2 (stick right on that row) and goes on with Start (never A: the
-title's last row is QUIT). Robert's letter takes two presses after a moment: the first shows all of
+On the title it sets PLAYERS to 2 (stick right on that row) and goes on with Start, never moving
+onto QUIT (the title's last row, where Start quits too). Robert's letter takes two presses after a moment: the first shows all of
 its lines, the second goes on. The HOW TO PLAY card takes A after a second. After the match it
 presses A through GAME OVER, the initials and the high-score table. If the game is ever paused, B
 resumes it; it never presses Start during play.
@@ -79,7 +79,7 @@ class Bot:
 
     def title(self, match, t):
         if match.players == PLAYERS:
-            self.press("start", t)  # Start starts from any row, QUIT's included
+            self.press("start", t)  # Start starts from any row but QUIT, which the bot never visits
         elif self.pads.frame % 2 == 0:  # every push needs a let-go before the next
             on_players = match.row == TITLE_ROWS.index("PLAYERS")
             self.pads.stick(0, 1.0 if on_players else 0.0, 0.0 if on_players else -1.0)

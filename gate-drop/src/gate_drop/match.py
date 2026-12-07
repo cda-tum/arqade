@@ -6,9 +6,8 @@ returns events, so it is unit tested like board.py.
     single:  level clear -> countdown (next level) ... game over
              -> initials (if it's a high score) -> high scores -> title
 
-The title is a short menu: 1 PLAYER, 2 PLAYERS and QUIT. Start always
-plays (with the mode last picked), A picks the row, and A on QUIT leaves
-the game (the loop sees quit_requested). Every match started from the setup
+The title is a short menu: 1 PLAYER, 2 PLAYERS and QUIT. A or Start picks
+the row, and on QUIT leaves the game (the loop sees quit_requested). Every match started from the setup
 screen first shows the HOW TO PLAY card, until any button is pressed.
 
 On the setup screen each player picks a level (2n + 2 errors) and a speed;
@@ -256,8 +255,8 @@ class Match:
 
     def _on_title(self, dt: float, inp: FrameInput, events: list) -> None:
         """Up and down move through 1 PLAYER, 2 PLAYERS and QUIT; left and
-        right flip between the two modes. Start plays whatever row is lit,
-        A picks the row, and B does nothing here."""
+        right flip between the two modes. A or Start picks the row (on QUIT
+        it quits), and B does nothing here."""
         dx = next((d[0] for d in inp.nav.values() if d[0]), 0)
         dy = next((d[1] for d in inp.nav.values() if d[1]), 0)
         if dy:
@@ -268,13 +267,15 @@ class Match:
             events.append(Cue("blip"))
         if self.title_index != QUIT_ROW:
             self.mode = self.title_index + 1
-        if inp.pause or (inp.confirm and self.title_index != QUIT_ROW):
+        if not (inp.pause or inp.confirm):
+            return
+        if self.title_index == QUIT_ROW:  # A or Start on QUIT: no confirm dialog
+            self.quit_requested = True
+        else:
             for s in self.setups.values():
                 s.ready, s.row = False, 0
             self._set_state(SETUP)
             events.append(Cue("confirm"))
-        elif inp.confirm:  # A on QUIT: no confirm dialog
-            self.quit_requested = True
 
     def _on_setup(self, dt: float, inp: FrameInput, events: list) -> None:
         for p in self.players:

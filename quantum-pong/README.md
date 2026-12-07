@@ -102,10 +102,10 @@ with what you observe. That's the single place all button/axis mappings live.
 ### Title, HOW TO PLAY, match
 
 The title shows the gate legend and a two-row menu, **PLAY** / **QUIT**. The
-stick moves the selection and A picks it: QUIT ends the game and hands the
-cabinet back to its game list (EmulationStation, or the launcher's menu on a
-PC), the same clean exit as Start+Select. **Start always starts a match**,
-whichever row is selected; B does nothing on the title.
+stick moves the selection and A or Start picks it: QUIT ends the game and
+hands the cabinet back to its game list (EmulationStation, or the launcher's
+menu on a PC), the same clean exit as Start+Select. The menu opens on PLAY, so
+Start there starts a match; B does nothing on the title.
 
 Every match started from the title opens with a **HOW TO PLAY** card
 (`tutorial.py`): the goal in three lines, a looping demo played by the game's
@@ -169,7 +169,7 @@ enforcement), the paddle-line/catch-or-score logic and classic physics in
 `pong.py`, the pure input-decision functions in `input.py`, the pure
 tone-generation math in `sound.py`, the idle-blink timing in `screens.py`, the
 pause menu's state machine in `pause.py`, the title menu's in `title.py`
-(Start always starts, A on QUIT quits, B doesn't), the HOW TO PLAY card's
+(A or Start on QUIT quits, B doesn't), the HOW TO PLAY card's
 dismissal rules and demo scenes in `tutorial.py`, the screen flow in `main()`
 (title -> HOW TO PLAY -> match -> winner -> title, with the screens stubbed),
 and `display.py`'s scaling math. The pygame game loop itself, screen

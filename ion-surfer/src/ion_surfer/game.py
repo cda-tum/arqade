@@ -976,9 +976,12 @@ class Game:
                 return
             self.nav(len(self.MAIN_ITEMS))
             seed = self.seed_string() or None
-            if c.any_pressed("start"):
-                # Start always starts a match, whatever row is picked: that
-                # row's mode, or 1 PLAYER from SEED or QUIT. It never quits.
+            if c.any_pressed("start") and self.menu_sel == len(self.MAIN_ITEMS) - 1:
+                # Start acts as A on QUIT: back to the cabinet's game list
+                self.running = False
+            elif c.any_pressed("start"):
+                # On any other row Start starts a match: that row's mode, or
+                # 1 PLAYER from SEED (whose A edits the seed instead).
                 mode = (self.menu_sel + 1 if self.menu_sel < self.SANDBOX_ITEM
                         else SANDBOX if self.menu_sel == self.SANDBOX_ITEM else 1)
                 self.sounds.play("confirm")

@@ -341,10 +341,8 @@ def test_the_how_to_play_card_draws_its_scene_and_title_draws_quit(surface):
     from brawl_ket import match as M
     r = Renderer(surface)
     m = M.Match(random.Random(1))
-    inp = M.FrameInput(activity=True)
-    inp.nav["p1"] = (0, -1)                 # up: round to the last row
-    r.draw(m, m.update(inp))
-    assert M.TITLE_ITEMS[m.title_index] == "QUIT"
+    r.draw(m, m.update(M.FrameInput(activity=True)))
+    assert M.TITLE_ITEMS[m.title_index] == "PLAY"
     for kind in ("p1", "p1", "p2", "p1"):
         if m.state == M.STAGE_SELECT:
             for _ in range(M.STAGE_LOCK):
@@ -353,7 +351,7 @@ def test_the_how_to_play_card_draws_its_scene_and_title_draws_quit(surface):
         inp = M.FrameInput(activity=True)
         inp.confirms[kind] = True
         if m.state == M.TITLE:
-            inp.pauses[kind] = True         # Start: QUIT is selected, Start still plays
+            inp.pauses[kind] = True         # Start and A together on PLAY
         r.draw(m, m.update(inp))
     assert m.state == M.TUTORIAL
     before = surface.copy()

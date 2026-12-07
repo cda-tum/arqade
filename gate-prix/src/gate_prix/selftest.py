@@ -3,8 +3,9 @@
 It plays, as a visitor would, and checks the match at every turn:
 1. the title, untouched until the attract race starts, then a while of it; the menu: BOTS
    stepped down and back up with left and right (clamped at 5), a held stick down onto
-   QUIT (it stays there), a held diagonal up a row (and no value changed), back on QUIT;
-2. Start on QUIT: a 1 player, 5 EASY bots match (Start never quits), its HOW TO PLAY card
+   QUIT (it stays there), a held diagonal up a row (and no value changed), back on QUIT,
+   then up to PLAYERS;
+2. Start: a 1 player, 5 EASY bots match, its HOW TO PLAY card
    (a press in its first 0.3 s ignored, then X goes on), the countdown, a race steered by
    the AI with the stick mashed on top (A
    pressed at random, Select tapped, Start to pause, the pause menu moved and B to
@@ -170,7 +171,7 @@ class Script:
         yield from self.idle(DT)
         check(m.race.time > 7.0, "the attract race drives")
 
-        # the menu: BOTS down and up, down onto QUIT and back up, then Start on QUIT
+        # the menu: BOTS down and up, down onto QUIT and back up, then Start on PLAYERS
         yield from self.tap(nav=(0, 1))
         check(m.title_index == 0 and not m.attract, "the stick stops the demo, and only that")
         yield from self.tap(nav=(0, 1))
@@ -199,9 +200,12 @@ class Script:
         check(m.level == "EASY", "a diagonal never changes a value")
         yield from self.tap(nav=(0, 1))
         check(m.title_index == 3, "back on QUIT")
+        for _ in range(3):
+            yield from self.tap(nav=(0, -1))
+        check(m.title_index == 0, "up to PLAYERS")
         yield from self.tap("p2", start=True)
         check(m.state == HOWTO and (m.mode, m.bot_count, m.level) == (1, 5, "EASY")
-              and not m.quit_requested, "Start on QUIT begins the race, with the card")
+              and not m.quit_requested, "Start begins the race, with the card")
         yield from self.idle(0.1)
         yield from self.tap(a=True)
         check(m.state == HOWTO, "the card ignores a press in its first 0.3 s")

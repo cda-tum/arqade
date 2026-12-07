@@ -1019,12 +1019,12 @@ class Game:
                 self.lattice_kind = kinds[(kinds.index(self.lattice_kind) + step) % len(kinds)]
                 self._make_demo()
             play("menu_move")
-        # Start always plays, whatever row is picked; A plays too, or quits on QUIT
-        if inp.confirm or (inp.any_hit("next") and row != "quit"):
-            self.start_game()
-            return
-        if inp.any_hit("next"):
+        # A or Start plays, or quits on QUIT
+        if (inp.confirm or inp.any_hit("next")) and row == "quit":
             self.quit_requested = True
+            return
+        if inp.confirm or inp.any_hit("next"):
+            self.start_game()
             return
         if row != "chip":
             self.legend.update(dt)
@@ -1193,7 +1193,7 @@ class Game:
                 text(S, "<", 20, GOLD, mx - 160 * U, y + 4 * U)
                 text(S, ">", 20, GOLD, mx + 160 * U, y + 4 * U)
             text(S, desc, 8, GREY if sel else DIM, mx, y + 34 * U)
-        # QUIT: back to the cabinet's game list (A; Start still plays)
+        # QUIT: back to the cabinet's game list (A or Start)
         y = 440 * U
         sel = row == "quit"
         text(S, "QUIT", 20, WHITE if sel else DIM, mx, y)

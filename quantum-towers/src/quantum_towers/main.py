@@ -183,12 +183,10 @@ async def run_title_screen(
     sounds: sound.Sounds | None = None,
 ) -> str:
     """Attract/title screen. The stick moves between 1 PLAYER, 2 PLAYERS and
-    QUIT (starting on `selected`) and A picks the row: A on QUIT leaves the
-    game. Start always starts a match, never quits: with QUIT highlighted it
-    starts the player count highlighted last. Returns '1p', '2p' or 'quit'."""
+    QUIT (starting on `selected`) and A or Start picks the row: on QUIT
+    either leaves the game. Returns '1p', '2p' or 'quit'."""
     internal = surface
     sounds = sounds or sound.silent()
-    mode = selected if selected in ("1p", "2p") else "2p"
     clock = pygame.time.Clock()
     title_font = fonts.load_font(22)
     legend_font = fonts.load_font(9)
@@ -225,17 +223,14 @@ async def run_title_screen(
             row = min(len(TITLE_ROWS) - 1, row + 1)
         if TITLE_ROWS[row] != selected:
             selected = TITLE_ROWS[row]
-            mode = selected if selected != "quit" else mode
             sounds.move.play()
         prev_up, prev_down = up, down
         wants_start = _wants_start(p1_raw, p2_raw)
         if armed and wants_start:
-            # A picks the highlighted row; Start (or Enter/Space) always plays.
-            start = p1_raw.start_held or p2_raw.start_held
-            choice = mode if start else selected
-            if choice != "quit":
+            # A and Start (or Enter/Space) both pick the highlighted row.
+            if selected != "quit":
                 sounds.select.play()
-            return choice
+            return selected
         armed = armed or not wants_start
 
         screens.draw_title_screen(

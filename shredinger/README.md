@@ -36,9 +36,9 @@ builds it (see "Browser" below). Not yet seen on the cabinet itself: see
   - PLAYERS: 1 or 2 people.
   - BOTS: 0 to 3 CPU skiers. One person gets 2 by default.
   - LEVEL: EASY, TOUGH or BRUTAL, for all the CPU skiers.
-  - START, or **Start on any row**, sets out a new run.
-  - QUIT: A here leaves the game. Start never quits, and B does nothing on
-    the title. Holding Select on the title and Start + Select also quit.
+  - START, or **Start on any row but QUIT**, sets out a new run.
+  - QUIT: A or Start here leaves the game. B does nothing on the title.
+    Holding Select on the title and Start + Select also quit.
 - **HOW TO PLAY:** a card before every run started from the title: the goal,
   the cabinet's `L X R / Y B A` buttons with the ones in use lit, and a
   looping demo of the game's own code: a 360 off a kicker, an H kicker

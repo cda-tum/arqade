@@ -4,9 +4,9 @@
         -> results -> initials (each person with a high score) -> high scores -> title
 
 The title's rows are PLAYERS (people, 1-2), BOTS (0-3), LEVEL (EASY, TOUGH,
-BRUTAL), START and QUIT. Start begins from any row; A changes a row's value,
-starts on START and quits at once on QUIT; Start never quits. Behind the
-menu, three bots ski a demo run.
+BRUTAL), START and QUIT. A changes a row's value, starts on START and quits
+at once on QUIT. Start acts as A on START and QUIT, and begins from the value
+rows too. Behind the menu, three bots ski a demo run.
 """
 
 from __future__ import annotations
@@ -150,13 +150,14 @@ class Match:
             if self._change(self.row, step, wrap=not dx):
                 events.append(("menu",))
             return
-        if any(inp.starts.values()) or (a and self.row == ROW_START):
+        start = any(inp.starts.values())
+        if (a or start) and self.row == ROW_QUIT:
+            self.quit_requested = True
+        elif start or (a and self.row == ROW_START):
             self.course = generate(self.rng.randrange(1 << 30))
             self.tutorial = Demo()
             self._set_state(TUTORIAL)
             events.append(("start",))
-        elif a and self.row == ROW_QUIT:
-            self.quit_requested = True
 
     def _change(self, row: int, step: int, wrap: bool) -> bool:
         """Move a title row's value by step: clamped on the stick, round and round on A."""

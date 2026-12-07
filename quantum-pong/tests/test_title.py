@@ -24,14 +24,15 @@ def test_stick_down_then_a_quits():
     assert menu.update(TitleInput(confirm=True)) == QUIT
 
 
-def test_start_starts_even_with_quit_selected():
-    menu = TitleMenu(index=TITLE_ITEMS.index("QUIT"))
-    assert menu.update(TitleInput(start=True)) == START
+def test_start_on_play_starts():
+    assert TitleMenu().update(TitleInput(start=True)) == START
 
 
-def test_start_wins_over_a_pressed_on_quit_in_the_same_frame():
+def test_start_on_quit_quits_like_a():
     menu = TitleMenu(index=TITLE_ITEMS.index("QUIT"))
-    assert menu.update(TitleInput(start=True, confirm=True)) == START
+    assert menu.update(TitleInput(start=True)) == QUIT
+    menu = TitleMenu(index=TITLE_ITEMS.index("QUIT"))
+    assert menu.update(TitleInput(start=True, confirm=True)) == QUIT
 
 
 def test_b_does_not_quit_or_start():

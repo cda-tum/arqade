@@ -13,7 +13,7 @@ check.
 
 The title is a short menu: the player count (push the stick left or right
 to pick 2 or 4) and QUIT, which goes straight back to the cabinet's game list.
-Start always starts a match, whichever row is picked.
+A or Start picks the row: a match on the player count, the game list on QUIT.
 
 Every match started from the title opens on a HOW TO PLAY card: the goal in
 three lines, a looping demo (the real rules on a small arena: P1 takes an H,
@@ -47,7 +47,7 @@ dismissed it doesn't steer. A rematch from the result screen skips it.
 |---|---|---|
 | Steer, 2 players | either pad's stick or d-pad, or its X Y B A buttons | P1 W A S D or G C V B, P2 arrows or I J K L |
 | Steer, 4 players | left stick: P1, left buttons: P3, right stick: P2, right buttons: P4 | P1 W A S D, P3 G C V B, P2 arrows, P4 I J K L |
-| Title menu | stick up or down picks a row, A picks it, Start always starts | W S or arrows, B or L, Space or Enter |
+| Title menu | stick up or down picks a row, A or Start picks it | W S or arrows, B or L, Space or Enter |
 | Pick 2 or 4 players | stick left or right on the PLAYERS row | A D or left right |
 | Dismiss HOW TO PLAY | any button | any key |
 | Back (result screen) | B | V or K |

@@ -226,9 +226,17 @@ def test_a_on_quit_quits_at_once():
     assert s.state == session.TITLE
 
 
-def test_start_never_quits_it_starts_with_the_player_count():
+def test_start_on_quit_quits_like_a():
     s = make()
     s.update(DT, nav(1))
+    s.update(DT, nav(1))
+    s.update(DT, start_button())
+    assert s.quit_requested
+    assert s.state == session.TITLE
+
+
+def test_start_on_a_player_row_starts_with_that_many():
+    s = make()
     s.update(DT, nav(1))
     s.update(DT, start_button())
     assert not s.quit_requested
@@ -259,6 +267,15 @@ def test_the_attract_demo_never_leaves_quit_selected():
     assert session.TITLE_ITEMS[s.title_index] != "QUIT"
     s.update(DT, confirm())  # the A that wakes it starts a game, never quits
     assert not s.quit_requested
+
+
+def test_waking_the_attract_demo_with_start_never_quits():
+    s = make()
+    s.update(DT, nav(1))
+    s.update(DT, nav(1))
+    run(s, config.ATTRACT_DELAY + 0.5, frame(activity=False))
+    s.update(DT, start_button())
+    assert not s.quit_requested and s.state == session.TUTORIAL
 
 
 def test_beats_follow_their_timing():

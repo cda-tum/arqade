@@ -12,7 +12,7 @@ a pair from its other end (B) when that is better, and moves to another pair
 
 Between the rounds it goes back to the title the quick way (Select twice:
 a few frames of the pause screen). On the title it picks mode and chip with
-the stick and starts with Start, which never quits (A on the QUIT row would),
+the stick and starts with Start (the stick never moves onto the QUIT row),
 then presses A on the HOW TO PLAY card.
 """
 
@@ -415,7 +415,7 @@ class Bot:
             elif game.lattice_kind != chip:
                 row, options, now, want = 1, chips, game.lattice_kind, chip
             else:
-                self.pads.tap(0, "start", 2)  # Start plays from any row, never quits
+                self.pads.tap(0, "start", 2)  # Start plays from MODE or CHIP
                 self.next_menu = t + 0.15
                 return
             if game.menu_row != row:

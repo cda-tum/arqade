@@ -120,10 +120,10 @@ each player last used.
   pauses it.
 - **Menus.** A or Start confirms, B goes back: the cabinet's shared button
   convention (see `../AGENTS.md`). Select also goes back.
-- **Title.** Two rows, PLAY and QUIT; the stick picks one and A takes it.
-  Start always plays, whichever row is selected. QUIT exits back to the
-  cabinet's game list (or the launcher's menu) at once, and B does nothing
-  there. When the attract demo starts, the selection goes back to PLAY.
+- **Title.** Two rows, PLAY and QUIT; the stick picks one and A or Start
+  takes it. QUIT exits back to the cabinet's game list (or the launcher's
+  menu) at once, and B does nothing there. When the attract demo starts, the
+  selection goes back to PLAY, so a press that wakes it never quits.
 - **HOW TO PLAY.** Every kitchen picked from the level select (Training Day
   too) opens with a card: the goal in three lines, a tiny kitchen where the
   game's own bot cooks a |+> and a |1> on the real rules, with a caption for

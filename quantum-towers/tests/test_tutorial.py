@@ -219,12 +219,18 @@ def test_a_on_quit_quits(screen):
     assert asyncio.run(main.run_title_screen(surface, None, "2p")) == "quit"
 
 
-def test_start_on_quit_starts_the_last_player_count(screen):
+def test_start_on_quit_quits_like_a(screen):
     surface, script = screen
     script([{}, {"down": True}, {}, {"start": True}])
+    assert asyncio.run(main.run_title_screen(surface, None, "2p")) == "quit"
+
+
+def test_start_plays_the_highlighted_player_count(screen):
+    surface, script = screen
+    script([{}, {"start": True}])
     assert asyncio.run(main.run_title_screen(surface, None, "2p")) == "2p"
-    script([{}, {"down": True}, {}, {"down": True}, {}, {"start": True}])
-    assert asyncio.run(main.run_title_screen(surface, None, "1p")) == "2p"
+    script([{}, {"up": True}, {}, {"start": True}])
+    assert asyncio.run(main.run_title_screen(surface, None, "2p")) == "1p"
 
 
 def test_b_on_the_title_does_not_quit(screen):

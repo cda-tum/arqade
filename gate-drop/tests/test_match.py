@@ -124,13 +124,22 @@ def test_quit_is_the_last_title_row_and_a_on_it_quits():
     assert mt.quit_requested
 
 
-def test_start_on_quit_still_plays():
+def test_start_on_quit_quits_like_a():
     mt = Match(random.Random(0), Hiscores(None))
     mt.update(1 / 60, press(nav={"p1": UP}))  # 1 PLAYER
     mt.update(1 / 60, press(nav={"p1": UP}))  # wraps round to QUIT
     assert m.TITLE_ITEMS[mt.title_index] == "QUIT"
     fi = press(confirm=["p1"])
     fi.pauses["p1"] = True  # Start (it counts as a confirm too)
+    mt.update(1 / 60, fi)
+    assert mt.quit_requested and mt.state == m.TITLE
+
+
+def test_start_on_a_mode_row_plays_that_mode():
+    mt = Match(random.Random(0), Hiscores(None))
+    mt.update(1 / 60, press(nav={"p1": UP}))  # 1 PLAYER
+    fi = press()
+    fi.pauses["p1"] = True  # Start alone
     events = mt.update(1 / 60, fi)
     assert mt.state == m.SETUP and mt.mode == 1 and not mt.quit_requested and Cue("confirm") in events
 

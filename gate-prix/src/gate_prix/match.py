@@ -22,9 +22,9 @@ bumps and hits a player can see (the sound and the HUD use them).
   a first-time visitor can beat), and go back to that, PLAYERS highlighted, after
   ATTRACT_RESET seconds untouched (a new visitor is coming; a visitor only reading the
   title keeps what they set). Whenever the attract race starts or is stopped, a highlight
-  on QUIT moves to PLAYERS, so the visitor who stops it never finds QUIT under A. A begins
-  the race with the rows' settings, or on QUIT quits at once (`quit_requested`, the main
-  loop's clean exit). Start always begins, never quits. B does nothing.
+  on QUIT moves to PLAYERS, so the visitor who stops it never finds QUIT under A or Start.
+  A or Start begins the race with the rows' settings, or on QUIT quits at once
+  (`quit_requested`, the main loop's clean exit). B does nothing.
   After ATTRACT_DELAY seconds untouched an attract race plays behind it:
   `Race(seed, 0, bots=ATTRACT_BOTS, finish_all=True)`, bots only (neutral colours, CPU
   names, nobody outlined) at ATTRACT_LEVEL, its two split views following two of them
@@ -293,14 +293,11 @@ class Match:
             events.append(Cue("blip"))
         elif not stopped and change and self._change(row, change):
             events.append(Cue("blip"))
-        quitting = row == "QUIT"
-        if inp.any("a") and quitting:
+        if (inp.any("a") or inp.any("start")) and row == "QUIT":
             self.quit_requested = True
             events.append(Cue("quit"))
             return
         if inp.any("a") or inp.any("start"):
-            if quitting:  # Start never quits: it races, with the rows as they are
-                self.title_index = 0
             events.append(Cue("select"))
             self._set(HOWTO)
             self.race, self.drivers, self.attract = None, {}, False
@@ -357,7 +354,8 @@ class Match:
             self._new_race(events)
 
     def _off_quit(self) -> None:
-        """Off QUIT, onto PLAYERS: the next press under the attract race never quits."""
+        """Off QUIT, onto PLAYERS: the next press (A or Start) under the attract race never
+        quits."""
         if config.TITLE_ITEMS[self.title_index] == "QUIT":
             self.title_index = 0
 

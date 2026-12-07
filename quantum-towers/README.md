@@ -77,9 +77,9 @@ circular reset arrow.
 ## Title, HOW TO PLAY
 
 The title's rows are **1 PLAYER**, **2 PLAYERS** and **QUIT**. The stick moves between them
-and A picks one; A on QUIT leaves the game at once, back to the cabinet's game list (the same
-clean exit as Start+Select). Start never quits: it always starts a match, with the player count
-highlighted last if QUIT is highlighted. B does nothing on the title.
+and A or Start picks one; on QUIT either leaves the game at once, back to the cabinet's game
+list (the same clean exit as Start+Select). The title opens on a player count, so Start there
+starts a match. B does nothing on the title.
 
 Every match picked on the title opens with a **HOW TO PLAY** card (`tutorial.py`): the goal in
 three lines, a looping demo climb, and the controls. The demo replays a short script of presses

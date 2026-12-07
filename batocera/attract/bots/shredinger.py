@@ -9,7 +9,7 @@ P2 at TOUGH lands crooked now and then, so the reel shows the landing
 measured as well as clean tricks. See "AI opponents" in ../../../AGENTS.md.
 
 On the title it sets 2 players, 2 bots and TOUGH and goes on with Start
-(never A: the title's last row is QUIT); on the HOW TO PLAY card it presses A
+(never A, which changes a row's value; it never moves onto QUIT); on the HOW TO PLAY card it presses A
 after a moment; after the run it goes through the results and types AAA for
 each new high score, and the next run starts from the title.
 """
@@ -83,7 +83,7 @@ class Bot:
     def title(self, match, t):
         wrong = [row for row in WANT if current(match, row) != WANT[row]]
         if not wrong:
-            self.press(0, "start", t)   # Start starts from any row, QUIT's included
+            self.press(0, "start", t)   # Start starts from any row but QUIT, which the bot never visits
             return
         if self.pads.frame % 2:   # every push needs a let-go before the next
             self.pads.stick(0, 0.0, 0.0)

@@ -246,13 +246,19 @@ def test_a_on_quit_quits_at_once():
     assert m.quit and m.state == TITLE
 
 
-def test_start_on_quit_still_starts_and_b_and_the_stick_never_quit():
+def test_b_and_the_stick_never_quit_and_start_on_quit_quits():
     m = on_quit()
     before = (m.humans, m.bots, m.level, m.track_index, m.target)
     step(m, nav=(1, 0))
     step(m, back=True)
     assert not m.quit and (m.humans, m.bots, m.level, m.track_index, m.target) == before
-    step(m, confirm=True, pause=True, pick=True)  # Start and A at once: Start wins
+    step(m, confirm=True, pause=True)  # Start acts as A
+    assert m.quit and m.state == TITLE
+
+
+def test_start_on_any_other_row_goes_on():
+    m = fresh()
+    step(m, confirm=True, pause=True)
     assert not m.quit and m.state == SELECT
 
 

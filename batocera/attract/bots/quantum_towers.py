@@ -84,8 +84,8 @@ class Bot:
 
     def menu(self, t, loop):
         """Title, HOW TO PLAY or winner screen: straight on into the next
-        match. Start on the title, which always plays (A on its QUIT row
-        would leave the game); any button on the other two."""
+        match. Start on the title, which opens on a player count (the bot
+        never moves onto QUIT); any button on the other two."""
         screen = "tutorial" if "dismissal" in loop else "winner" if "winner" in loop else "title"
         if self.menu_since is None or screen != self.screen:
             self.menu_since, self.screen = t, screen

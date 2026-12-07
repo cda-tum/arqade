@@ -327,6 +327,7 @@ def test_the_title_the_card_and_quit_draw(renderer):
         m.update(DT, frame(p1={"nav": (0, 1)}))
     assert m.title_index == 3
     renderer.draw(m)
+    m.update(DT, frame(p1={"nav": (0, -1)}))  # off QUIT: Start there would quit
     m.update(DT, frame(p1={"start": True, "held": True}))
     assert m.state == HOWTO
     for _ in range(60):

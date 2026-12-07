@@ -72,17 +72,24 @@ def test_start_from_the_title_shows_the_card_then_the_intro():
     assert m.state == INTRO and m.number == 1 and m.lives == config.LIVES
 
 
-def test_quit_row_quits_and_start_never_does():
+def test_quit_row_quits_with_a_or_start():
     m = Match(random.Random(0), Hiscores(None))
     m.update(DT, press(nav=(0, 1)))
     m.update(DT, press(nav=(0, 1)))
     assert m.row == 2
     m.update(DT, press(start=True))
-    assert not m.quit_requested and m.state == LETTER
+    assert m.quit_requested and m.state == TITLE
     m = Match(random.Random(0), Hiscores(None))
     m.row = 2
     m.update(DT, press(a=True))
     assert m.quit_requested
+
+
+def test_start_on_players_begins():
+    m = Match(random.Random(0), Hiscores(None))
+    m.row = 0
+    m.update(DT, press(start=True))
+    assert not m.quit_requested and m.state == LETTER
 
 
 def test_players_row_sets_two_players():

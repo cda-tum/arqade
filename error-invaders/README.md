@@ -101,9 +101,9 @@ The keys are the layout shared by all the games (`../common`); on-screen hints n
 the keys or the pad buttons, whichever each player last used.
 
 - **Title menu:** page one is 1 PLAYER / 2 PLAYERS / QUIT, page two the mode (EASY,
-  HARD, BOSS RUSH). The stick moves, A picks, B (or Select) goes back a page, and
-  **Start** always goes on towards a match, whatever row is selected. A on
-  **QUIT** leaves the game at once, back to the cabinet's game list (or the launcher).
+  HARD, BOSS RUSH). The stick moves, A or **Start** picks, and B (or Select) goes
+  back a page. A or Start on **QUIT** leaves the game at once, back to the cabinet's
+  game list (or the launcher).
 - **HOW TO PLAY:** every match started from the title opens with a card: the goal, a
   looping demo (red corrects red, red turns purple blue, blue corrects blue) and the
   controls, drawn as the pad's `L X R / Y B A` cluster with A and B lit. Any button

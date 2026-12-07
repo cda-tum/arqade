@@ -160,11 +160,10 @@ def test_quit_is_the_last_row_and_a_quits(title):
     assert frame(hits={"fire"}) is False
 
 
-def test_start_on_quit_starts_instead(title):
+def test_start_on_quit_quits_like_a(title):
     frame(hits={"up"})                       # wraps to QUIT
     assert game.TITLE_ROWS[game.menu["row"]] == "QUIT"
-    assert frame(start=True) is True
-    assert game.menu["step"] == 1 and not game.menu["two"]
+    assert frame(start=True) is False
 
 
 def test_b_on_the_first_page_does_not_quit(title):

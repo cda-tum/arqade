@@ -3,10 +3,10 @@
   title -> select -> stage select -> tutorial -> round intro -> fight -> round end
         -> (round intro ...) -> match result -> rematch (round intro) or title
 
-The title is a menu, PLAY / VS CPU / CPU VS CPU / LEVEL / QUIT: the stick picks, A takes it,
-and Start plays (VS CPU and CPU VS CPU on their rows, PLAY on the others). On LEVEL, left and
-right (or A) choose the CPU's level, EASY / TOUGH / BRUTAL, kept until the game restarts. QUIT
-ends the game (`quit` is set and the main loop exits, as Start + Select does).
+The title is a menu, PLAY / VS CPU / CPU VS CPU / LEVEL / QUIT: the stick picks, A or Start
+takes it. On LEVEL, left and right (or A) choose the CPU's level, EASY / TOUGH / BRUTAL, kept
+until the game restarts, and Start plays PLAY from there. QUIT (A or Start) ends the game (`quit`
+is set and the main loop exits, as Start + Select does).
 
 VS CPU: the pad that picked it plays its own side, and the game's CPU (bot.py, at the LEVEL)
 fights the other; on CHOOSE YOUR FIGHTER that pad picks its own fighter, then the CPU's.
@@ -214,8 +214,10 @@ class Match:
         if item == LEVEL and not inp.pause and (dx or inp.confirm):
             self.level = (self.level + (dx or 1)) % len(LEVELS)
             events.append(Cue("blip"))
-        elif inp.pause or (inp.confirm and item != "QUIT"):
-            # Start plays from any row: VS CPU and CPU VS CPU on their own, PLAY on the others
+        elif (inp.pause or inp.confirm) and item == "QUIT":     # A or Start: no questions asked
+            self.quit = True
+        elif inp.pause or inp.confirm:
+            # VS CPU and CPU VS CPU on their own rows, PLAY on PLAY and (Start) on LEVEL
             who = next((p for p in PLAYERS if inp.confirms[p] or inp.pauses[p]), "p1")
             other = "p2" if who == "p1" else "p1"
             self.cpu = {p: item == CPU_VS_CPU or (item == VS_CPU and p == other) for p in PLAYERS}
@@ -223,8 +225,6 @@ class Match:
             self.ready = {p: False for p in PLAYERS}
             self._set_state(SELECT)
             events.append(Cue("confirm"))
-        elif inp.confirm:           # A on QUIT: no questions asked
-            self.quit = True
         elif dy:
             self.title_index = (self.title_index + dy) % len(TITLE_ITEMS)
             events.append(Cue("blip"))
@@ -403,7 +403,7 @@ class Match:
     # --- the attract demo ------------------------------------------------------------------
 
     def _start_attract(self) -> None:
-        self.title_index = 0    # whoever stops the demo finds PLAY, never QUIT, under A
+        self.title_index = 0    # whoever stops the demo finds PLAY, never QUIT, under A or Start
         chars = {p: self.rng.choice(ROSTER) for p in PLAYERS}
         self.stage = self.rng.choice(config.STAGES)
         self._title_phase = 0

@@ -26,7 +26,8 @@ Shared flags: `--fullscreen`, `--window-size`, `--no-keyboard`, `--fps`.
 
 ## Rules
 
-- **Title:** 1 PLAYER, 2 PLAYERS and QUIT. Start plays. After it, a short
+- **Title:** 1 PLAYER, 2 PLAYERS and QUIT. Start plays (on QUIT, A or Start
+  quits). After it, a short
   letter from Robert to Santa, then the HOW TO PLAY card; any button
   skips either.
 - **A night:** presents wait in the sack. Walk to it, press A to take one (a

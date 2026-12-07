@@ -26,10 +26,10 @@ explains its concept in a one-line caption *afterwards*.
 ## How to play
 
 - **Title:** the stick moves between 1 PLAYER, 2 PLAYERS and QUIT (it
-  doesn't wrap, so QUIT is never one push from the top). A picks the row:
-  QUIT goes straight back to the cabinet's menu. Start always starts, with
-  the player count last picked, even on QUIT. Left alone for 3 s, the title
-  shows bots playing (and its selection goes back to the player count).
+  doesn't wrap, so QUIT is never one push from the top). A or Start picks
+  the row: QUIT goes straight back to the cabinet's menu. Left alone for 3 s,
+  the title shows bots playing (and its selection goes back to the player
+  count, so the press that wakes it never quits).
 - **HOW TO PLAY:** a run started from the title opens on a card
   (`tutorial.py`): the goal, the controls on a drawing of the cabinet's pad
   (the stick, L X R over Y B A, Start; the stick, A and Start lit), and a

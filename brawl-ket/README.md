@@ -97,11 +97,11 @@ ROUND 1 / FIGHT! -> rounds -> the result (A: rematch, B: title).
   facing the middle, with what it is and its three specials. B un-readies, or goes
   back to the title.
 
-- **The title** is a menu: the stick picks PLAY or QUIT, A takes it. QUIT ends
-  the game at once, back to EmulationStation (or the launcher), the same way out
-  as Start + Select. **Start always plays**, whichever row is picked, and B does
-  nothing. Left alone, the title runs a bot demo and a COLOUR MUST MATCH card;
-  the demo puts the cursor back on PLAY, so whoever stops it with A never quits.
+- **The title** is a menu: the stick picks PLAY or QUIT, A or Start takes it.
+  QUIT ends the game at once, back to EmulationStation (or the launcher), the
+  same way out as Start + Select. On LEVEL, Start plays; B does nothing. Left
+  alone, the title runs a bot demo and a COLOUR MUST MATCH card; the demo puts
+  the cursor back on PLAY, so whoever stops it never quits.
 - **HOW TO PLAY** shows before every match started from CHOOSE YOUR STAGE, in the
   room that match is fought in (RANDOM is rolled as the stage is picked). A rematch
   goes straight to ROUND 1 as before, with no stage screen and no card. The card

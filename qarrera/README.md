@@ -40,9 +40,9 @@ below).
   - LEVEL: EASY, TOUGH or BRUTAL, for all the bots.
   - TRACK.
   - LEAD: the seconds in front that win, 30, 60 or 90.
-  - QUIT: A here leaves the game, back to the cabinet's menu (or the PC
-    launcher's; in the browser, back to the title). Start still starts, and
-    B does nothing on the title.
+  - QUIT: A or Start here leaves the game, back to the cabinet's menu (or
+    the PC launcher's; in the browser, back to the title). B does nothing on
+    the title.
 
   The default is one player against 3 EASY bots, first to 60 s in front.
 - **Racer select:** like Mario Kart's. Everyone moves their own cursor over

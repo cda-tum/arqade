@@ -76,13 +76,12 @@ class TitleScene(Scene):
         if inp.select_held_time >= config.BACK_HOLD_TO_QUIT:
             self.app.running = False
             return
-        # Start always plays, whatever is selected; A picks the selected row,
-        # and QUIT leaves for the cabinet's menu the way Start + Select does.
+        # A or Start picks the selected row, and QUIT leaves for the
+        # cabinet's menu the way Start + Select does.
         for i, p in enumerate(PLAYERS):
-            start = inp.was_pressed(p, "start")
-            if not (start or inp.was_pressed(p, "pick")):
+            if not (inp.was_pressed(p, "start") or inp.was_pressed(p, "pick")):
                 continue
-            if not start and TITLE_ITEMS[self.index] == "QUIT":
+            if TITLE_ITEMS[self.index] == "QUIT":
                 self.app.running = False
                 return
             self.app.sfx("confirm")

@@ -160,7 +160,7 @@ async def run_title_screen(
     surface: pygame.Surface, window: pygame.Surface | None, sounds: sound.Sounds
 ) -> str:
     """Attract/title screen with its PLAY / QUIT menu. Returns 'start' or
-    'quit'. Start always starts; A picks the selected row (see title.py)."""
+    'quit'. A or Start picks the selected row (see title.py)."""
     internal = surface
     clock = pygame.time.Clock()
     title_font = fonts.load_font(26)

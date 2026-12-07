@@ -273,8 +273,8 @@ class Session:
 
     def _on_title(self, dt: float, inp: FrameInput, events: list) -> None:
         """The stick moves between 1 PLAYER, 2 PLAYERS and QUIT (no wrap, so
-        QUIT is never one push away from the top). A picks the row. Start
-        always starts, with the player count last picked, whatever the row."""
+        QUIT is never one push away from the top). A or Start picks the row:
+        a player count starts, QUIT quits."""
         if inp.activity:
             self.attract = {}
         dy = next((d[1] for d in inp.nav.values() if d[1]), 0)
@@ -284,17 +284,14 @@ class Session:
             if row != QUIT:
                 self.mode = row + 1
             events.append(Cue("blip"))
-        if inp.pause:
-            self._start_session(events, tutorial=True)
-            return
-        if inp.confirm:  # A
+        if inp.pause or inp.confirm:  # Start or A
             if self.title_index == QUIT:
                 self.quit_requested = True
             else:
                 self._start_session(events, tutorial=True)
             return
         if self.idle >= config.ATTRACT_DELAY:
-            self.title_index = self.mode - 1  # never left on QUIT under the demo: a waking A would quit
+            self.title_index = self.mode - 1  # never left on QUIT under the demo: a waking A or Start would quit
             self._run_attract(dt)
 
     def _on_tutorial(self, dt: float, inp: FrameInput, events: list) -> None:

@@ -5,8 +5,8 @@ is unit tested.
 
 On the title the stick moves between PLAYERS, BOTS, LEVEL, TRACK and LEAD
 (up/down) and changes the one picked (left/right); Start (on any row) or A
-goes on to the racer select. The last row is QUIT: A there leaves the game
-(back to the cabinet's menu), Start still starts. Bots (ai.py) take the places people leave free, up to
+goes on to the racer select. The last row is QUIT: A or Start there leaves
+the game (back to the cabinet's menu). Bots (ai.py) take the places people leave free, up to
 config.MAX_RACERS racers, each on a racer of its own. Behind the menu,
 four bots race the chosen track as a demo.
 
@@ -313,8 +313,8 @@ class Match:
         elif inp.nav in ((-1, 0), (1, 0)) and MENU_ROWS[self.row] != "QUIT":
             self._change(MENU_ROWS[self.row], inp.nav[0])
             events.append(Cue("blip"))
-        if inp.pick and not inp.pause and MENU_ROWS[self.row] == "QUIT":
-            self.quit = True  # A on QUIT; Start always starts
+        if (inp.pick or inp.confirm or inp.pause) and MENU_ROWS[self.row] == "QUIT":
+            self.quit = True  # A or Start on QUIT
         elif inp.confirm or inp.pause:
             self._to_select(events)
 

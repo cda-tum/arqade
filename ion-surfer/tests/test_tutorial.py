@@ -109,9 +109,16 @@ def test_a_on_quit_quits(make_menu):
     assert not g.running
 
 
-def test_start_on_quit_starts_a_match_instead(make_menu):
+def test_start_on_quit_quits_like_a(make_menu):
     g = make_menu()
     select_row(g, "QUIT")
+    tap(g, START)
+    assert not g.running
+
+
+def test_start_on_seed_starts_one_player(make_menu):
+    g = make_menu()
+    select_row(g, "SEED")
     tap(g, START)
     assert g.running
     assert g.state == "tutorial" and g.mode == 1

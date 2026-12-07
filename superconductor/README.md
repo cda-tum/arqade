@@ -138,10 +138,9 @@ whichever each player last used.
 
 - Moving back the way you came also undoes one step. A Bell jump has no "way back" on the
   stick, so undo it with X. Reaching the partner commits the route automatically.
-- On the title screen, the stick picks a row (MODE, CHIP, QUIT) and changes it. Start
-  always plays, whatever row is picked; A plays too, except on **QUIT**, where it leaves
-  the game at once (back to EmulationStation, or the launcher's menu). B does nothing
-  there.
+- On the title screen, the stick picks a row (MODE, CHIP, QUIT) and changes it. A or
+  Start plays, except on **QUIT**, where either leaves the game at once (back to
+  EmulationStation, or the launcher's menu). B does nothing there.
 - Every match from the title opens on a **HOW TO PLAY** card: the goal in three lines, a
   scripted scene played by the game's own rules, and the cabinet's 2x3 button cluster with
   the used buttons lit. Any button closes it (presses in the first 0.3 s are ignored, so

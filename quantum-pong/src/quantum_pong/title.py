@@ -1,8 +1,8 @@
 """Title menu state, following the cabinet's button convention (see "Button
-convention" in ../AGENTS.md): the stick moves between PLAY and QUIT, A picks
-the selected item, and Start always starts a match whatever is selected --
-it is the one button a visitor tries first, so it must never quit. B does
-nothing here: the title is the first page, there is nothing to go back to.
+convention" in ../AGENTS.md): the stick moves between PLAY and QUIT, and A
+or Start picks the selected item -- Start acts as confirm, so on QUIT it
+quits, and on PLAY (where the menu opens) it starts a match. B does nothing
+here: the title is the first page, there is nothing to go back to.
 
 QUIT ends the game process, which hands the cabinet back to its game list
 (EmulationStation, or the launcher's menu on a PC), the same way Start +
@@ -40,10 +40,8 @@ class TitleMenu:
 
     def update(self, inp: TitleInput) -> str:
         """Advance one frame; returns STAY, START or QUIT."""
-        if inp.start:
-            return START
         if inp.nav:
             self.index = (self.index + inp.nav) % len(TITLE_ITEMS)
-        if inp.confirm:
+        if inp.confirm or inp.start:
             return QUIT if TITLE_ITEMS[self.index] == "QUIT" else START
         return STAY

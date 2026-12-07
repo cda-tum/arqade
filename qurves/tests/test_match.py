@@ -257,9 +257,15 @@ def test_a_on_quit_quits_at_once():
     assert mt.quit_requested and mt.state == m.TITLE
 
 
-def test_start_always_starts_even_on_quit():
+def test_start_on_quit_quits_like_a():
     mt = Match(random.Random(0))
     mt.update(1 / 60, FrameInput(nav=DOWN, activity=True))
+    mt.update(1 / 60, FrameInput(pause=True, confirm=True, activity=True))
+    assert mt.quit_requested and mt.state == m.TITLE
+
+
+def test_start_on_players_starts():
+    mt = Match(random.Random(0))
     events = mt.update(1 / 60, FrameInput(pause=True, confirm=True, activity=True))
     assert mt.state == m.TUTORIAL and not mt.quit_requested and Cue("start") in events
 

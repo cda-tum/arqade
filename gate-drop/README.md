@@ -14,9 +14,8 @@ Overquqed has music), `--input-test`, and a Batocera deploy script. Button numbe
 ## How to play
 
 - **Title:** a menu of 1 PLAYER, 2 PLAYERS and QUIT. The stick moves the
-  cursor, A picks the row, and A on QUIT leaves the game, back to the
-  cabinet's game list. Start always plays, whatever row is lit (with the
-  mode last picked).
+  cursor, A or Start picks the row, and on QUIT leaves the game, back to
+  the cabinet's game list.
 - **Setup:** each player picks a **level** (1-10; level n has 2n + 2 errors)
   and a **speed** (LOW, MED, HI), then presses A. With 2 players this is a
   handicap: each sets their own, and the round starts when both are ready.

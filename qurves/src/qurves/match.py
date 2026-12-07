@@ -3,8 +3,7 @@
 returns events, so it is unit tested like rules.py.
 
 The title is a two-row menu: the player count (stick left or right picks 2
-or 4) and QUIT. Start always starts; A starts on the first row and quits on
-QUIT. Every match started from the title opens on the HOW TO PLAY card,
+or 4) and QUIT. A or Start starts on the first row and quits on QUIT. Every match started from the title opens on the HOW TO PLAY card,
 which any button press dismisses after a short guard; a rematch from the
 result screen skips it. Which input steers which player is config.CONTROLS. The simulation ticks at the
 current speed; steering is kept between ticks, so the latest direction
@@ -155,8 +154,8 @@ class Match:
 
     def _on_title(self, inp: FrameInput, events: list) -> None:
         """Stick up/down picks a row, left/right the player count on its row.
-        Start always starts; A (confirm) starts, or quits on QUIT. B does
-        nothing here: there is no page to go back to."""
+        A or Start (confirm, pause) starts, or quits on QUIT. B does nothing
+        here: there is no page to go back to."""
         if inp.nav in ((0, -1), (0, 1)):
             self.title_index = (self.title_index + inp.nav[1]) % len(TITLE_ITEMS)
             events.append(Cue("blip"))
@@ -165,12 +164,14 @@ class Match:
             self.mode = config.MODES[(config.MODES.index(self.mode) + step) % len(config.MODES)]
             self.scores = {p: 0 for p in self.players}
             events.append(Cue("blip"))
-        if inp.pause or (inp.confirm and TITLE_ITEMS[self.title_index] != "QUIT"):
+        if not (inp.pause or inp.confirm):
+            return
+        if TITLE_ITEMS[self.title_index] == "QUIT":
+            self.quit_requested = True
+        else:
             self.scores = {p: 0 for p in self.players}
             self._set_state(TUTORIAL)
             events.append(Cue("start"))
-        elif inp.confirm:
-            self.quit_requested = True
 
     def _on_pause(self, inp: FrameInput, events: list) -> None:
         """Start pauses a round (either pad). In the menu the stick moves, A

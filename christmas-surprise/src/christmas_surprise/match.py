@@ -4,8 +4,8 @@
         -> cleared -> "NIGHT n+1" ...    a dawn with lives left replays the night
         -> game over -> initials (if it's a high score) -> high scores -> title
 
-The title's rows are PLAYERS (left/right: 1 or 2), START and QUIT. Start begins from any row, A
-picks the row, A on QUIT quits at once, and Start never quits.
+The title's rows are PLAYERS (left/right: 1 or 2), START and QUIT. A or Start picks the row, and on
+QUIT quits at once; on PLAYERS, Start begins too.
 """
 
 from __future__ import annotations
@@ -135,12 +135,13 @@ class Match:
                 self.players = players
                 events.append(("menu",))
         a = _a(inp)
-        if any(inp.starts.values()) or (a and self.row == ROW_START):
+        start = any(inp.starts.values())
+        if (a or start) and self.row == ROW_QUIT:
+            self.quit_requested = True
+        elif start or (a and self.row == ROW_START):
             self.letter = Letter()
             self._set_state(LETTER)
             events.append(("start",))
-        elif a and self.row == ROW_QUIT:
-            self.quit_requested = True
 
     def _on_letter(self, dt: float, inp: FrameInput, events: list) -> None:
         """After the lock, a press shows the rest of the letter, the next one goes on, and so does

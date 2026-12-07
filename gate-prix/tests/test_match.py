@@ -296,7 +296,15 @@ def test_a_on_quit_quits_at_once():
     assert m.quit_requested and cues(events, "quit") and m.state == TITLE
 
 
-def test_start_never_quits_it_begins_the_race_as_set_from_quit():
+def test_start_on_quit_quits_like_a():
+    m = fresh(1)
+    for _ in range(3):
+        tap(m, DOWN)  # QUIT
+    events = m.update(DT, START)
+    assert m.quit_requested and cues(events, "quit") and m.state == TITLE
+
+
+def test_start_begins_the_race_as_set():
     m = fresh(1)
     tap(m, RIGHT)  # 2 players
     tap(m, DOWN)
@@ -304,10 +312,9 @@ def test_start_never_quits_it_begins_the_race_as_set_from_quit():
     tap(m, DOWN)
     tap(m, RIGHT)
     tap(m, LEFT)  # EASY again
-    tap(m, DOWN)  # QUIT
     events = m.update(DT, START)
     assert not m.quit_requested and not cues(events, "quit")
-    assert m.state == HOWTO and m.title_index == 0 and settings(m) == (2, 3, "EASY")
+    assert m.state == HOWTO and m.title_index == 2 and settings(m) == (2, 3, "EASY")
     through_card(m)
     assert m.race.players == 2 and len(m.race.racers) == 5
     assert {d.level for d in m.drivers.values()} == {"EASY"} and len(m.drivers) == 3

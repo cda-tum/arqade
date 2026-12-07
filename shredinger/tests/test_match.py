@@ -61,12 +61,15 @@ def test_quit_is_the_last_row_and_a_on_it_quits_at_once():
     assert m.quit_requested
 
 
-def test_start_begins_from_any_row_and_never_quits():
+def test_start_begins_from_any_row_but_quit():
     for row in range(len(TITLE_ROWS)):
         m = Match(random.Random(1))
         m.row = row
         m.update(DT, press("start"))
-        assert m.state == TUTORIAL and not m.quit_requested
+        if row == ROW_QUIT:
+            assert m.quit_requested and m.state == TITLE
+        else:
+            assert m.state == TUTORIAL and not m.quit_requested
 
 
 def test_the_stick_sets_players_bots_and_level_and_a_cycles_them():

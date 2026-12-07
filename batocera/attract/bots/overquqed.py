@@ -63,7 +63,7 @@ class Bot:
             return
         self.wait = MENU_GAP
         if name == "TitleScene":
-            self.pads.hold(0, "start")  # Start plays whatever is selected: never QUIT
+            self.pads.hold(0, "start")  # the title opens on PLAY and the bot never moves
         elif name == "HowToPlayScene":
             if scene.t > DISMISS_GUARD:
                 self.pads.hold(0, "a")  # any button starts the round

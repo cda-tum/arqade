@@ -173,8 +173,13 @@ def test_a_on_quit_leaves_the_game(app):
     assert not app.running
 
 
-def test_start_plays_even_with_quit_selected(app):
+def test_start_on_quit_leaves_like_a(app):
     app.scene.index = 1
+    frames(app, 2, p2={"start"})
+    assert not app.running
+
+
+def test_start_on_play_joins_its_player(app):
     frames(app, 2, p2={"start"})
     assert app.running and type(app.scene).__name__ == "JoinScene"
     assert app.scene.joined == [1]
@@ -195,6 +200,14 @@ def test_attract_demo_resets_the_title_to_play(app):
         app.step(1 / 60, [])
     assert app.scene.demo is not None and app.scene.index == 0
     frames(app, 1, p1={"pick"})  # waking it with A never quits
+    assert app.running and type(app.scene).__name__ == "JoinScene"
+
+
+def test_waking_the_attract_demo_with_start_never_quits(app):
+    app.scene.index = 1
+    for _ in range(int((config.ATTRACT_DELAY + 1) * 60)):
+        app.step(1 / 60, [])
+    frames(app, 1, p2={"start"})
     assert app.running and type(app.scene).__name__ == "JoinScene"
 
 

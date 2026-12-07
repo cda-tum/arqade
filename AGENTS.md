@@ -580,7 +580,9 @@ Notes and deliberate limits:
   you get *into* and *out of* a game, which is what a new player struggles
   with.
 - **Start must always work** to begin play from the title/main menu, even
-  where A also does. It is the one button a visitor will try first.
+  where A also does. It is the one button a visitor will try first. The one
+  exception is the title's QUIT row, where Start quits like A (see "QUIT on
+  the title menu" below).
 - Start + Select together is the universal quit combo, in every game.
 - **Start is raw 9 and Select is raw 8**, not the other way round. Every
   game had these swapped at first, which made the button printed SELECT
@@ -631,13 +633,20 @@ page, which exits the process. That returns to the game list on the cabinet
 and to the launcher's menu on a PC. It uses the same exit path as
 Start + Select.
 
-- **A on QUIT quits at once**, with no confirmation step.
-- **Start never quits.** Start begins play from the title whatever row is
-  selected (see the button convention above), and B on the first page does
-  nothing.
+- **A or Start on QUIT quits at once**, with no confirmation step.
+- **Start acts as confirm on the title.** It does what A does on the
+  highlighted row: it quits on QUIT and starts on a row that starts play.
+  Where A only changes a value (Shredinger's PLAYERS, BOTS and LEVEL,
+  Christmas Surprise's PLAYERS, Brawl-Ket's LEVEL) or opens an editor (Ion
+  Surfer's SEED), Start still begins play, so Start starts from every row
+  but QUIT. Until 2026-12-07 Start never quit and played from QUIT too,
+  which was confusing with QUIT highlighted.
+- B on the first page does nothing.
 - The older quit routes stay: Start + Select, holding Select on the title,
   and Esc without `--no-keyboard`.
-- Attract bots and title demos never pick QUIT.
+- Attract bots and title demos never pick QUIT, and never leave the cursor on
+  it: a title demo moves a highlighted QUIT back to a play row when it starts,
+  so the A or Start that wakes it never quits.
 
 ### HOW TO PLAY card before every match (all games must follow this)
 

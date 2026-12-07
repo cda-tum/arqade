@@ -138,12 +138,18 @@ def test_a_on_quit_quits_at_once() -> None:
     assert m.quit and m.state == TITLE
 
 
-def test_start_always_plays_and_b_never_quits() -> None:
+def test_start_quits_on_quit_and_b_never_quits() -> None:
     m = Match(random.Random(1))
     m.update(press("up"))
     m.update(press("back"))
     assert not m.quit and m.state == TITLE
-    m.update(press("start"))                # QUIT is selected, but Start starts
+    m.update(press("start"))                # QUIT is selected: Start acts as A
+    assert m.quit and m.state == TITLE
+
+
+def test_start_plays_on_play() -> None:
+    m = Match(random.Random(1))
+    m.update(press("start"))
     assert not m.quit and m.state == SELECT and not any(m.cpu.values())
 
 
