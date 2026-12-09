@@ -1063,15 +1063,20 @@ class Game:
             b = view.board
             if b.over:
                 continue
-            if inp.move[player]:
-                b.move(player, inp.move[player])
-            if inp.hit(player, "next"):
+            # Alone, either player's keys (or pad) route the one cursor: the
+            # HOW TO PLAY card and the hints show the controls of whoever
+            # pressed something last, which may be the arrows or the right pad.
+            sources = ("p1", "p2") if self.mode == "single" else (player,)
+            move = next((inp.move[s] for s in sources if inp.move[s]), None)
+            if move:
+                b.move(player, move)
+            if any(inp.hit(s, "next") for s in sources):
                 b.select(player, 1)
-            if inp.hit(player, "prev"):
+            if any(inp.hit(s, "prev") for s in sources):
                 b.select(player, -1)
-            if inp.hit(player, "other"):
+            if any(inp.hit(s, "other") for s in sources):
                 b.other_end(player)
-            if inp.hit(player, "undo"):
+            if any(inp.hit(s, "undo") for s in sources):
                 b.undo(player)
         for v in self.views:
             was_over = v.board.over

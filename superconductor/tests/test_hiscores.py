@@ -262,3 +262,48 @@ def test_initials_and_table_draw(game):
     game.draw_hiscores(surf)
     game.lattice_kind = "brick"
     game.draw_hiscores(surf)  # an empty table
+
+
+def _record_board_calls(g, monkeypatch):
+    """Swap the boards' input methods for spies: [(player, method, arg), ...]."""
+    calls = []
+    for v in g.views:
+        for name in ("move", "select", "other_end", "undo"):
+            monkeypatch.setattr(v.board, name, lambda p, *a, _n=name: calls.append((p, _n, *a)))
+    return calls
+
+
+def p2_frame(g, *, hit=None, move=None):
+    """One play frame with only P2's controls used: the arrows, or the right pad."""
+    inp = g.inp
+    inp.update(DT)
+    if hit:
+        inp.pressed["p2"].add(hit)
+    if move:
+        inp.move["p2"] = move
+    g.update_play(DT)
+    inp.end_frame()
+
+
+def test_alone_player_2s_controls_route_the_one_cursor(game, monkeypatch):
+    """The HOW TO PLAY card and the hints show the controls of whoever pressed
+    something last, so the arrows (or the right pad) must work solo too."""
+    game.mode = "single"
+    game.start_game()
+    game.set_state("play")
+    calls = _record_board_calls(game, monkeypatch)
+    p2_frame(game, move="right")
+    for action in ("next", "prev", "other", "undo"):
+        p2_frame(game, hit=action)
+    assert calls == [("p1", "move", "right"), ("p1", "select", 1), ("p1", "select", -1),
+                     ("p1", "other_end"), ("p1", "undo")]
+
+
+@pytest.mark.parametrize("mode", ["coop", "versus"])
+def test_with_two_players_each_keeps_their_own_cursor(game, monkeypatch, mode):
+    game.mode = mode
+    game.start_game()
+    game.set_state("play")
+    calls = _record_board_calls(game, monkeypatch)
+    p2_frame(game, move="up", hit="next")
+    assert calls == [("p2", "move", "up"), ("p2", "select", 1)]
